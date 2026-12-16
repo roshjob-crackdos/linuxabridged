@@ -1,0 +1,90 @@
+# Customizing Dragon Ball Super OS
+
+## Change the palette
+
+The four colours live in two places:
+
+| File | Purpose |
+| --- | --- |
+| `config/includes.chroot/usr/share/color-schemes/DragonBall-Super-Dark.colors` | KDE applications, Plasma widgets |
+| `config/includes.chroot/usr/share/plasma/look-and-feel/org.dragonball.super.desktop/contents/defaults` | global theme defaults |
+
+KDE colour files use `R,G,B` in decimal:
+
+```
+#0B0E17 -> 11,14,23      midnight background
+#131826 -> 19,24,38      slate cards
+#29B6F6 -> 41,182,246    electric blue (selection, focus)
+#FF8F00 -> 255,143,0     Dragon Ball orange (active accents)
+```
+
+Terminal colours are separate: `~/.local/share/konsole/DragonBall-Super.colorscheme`
+and `~/.config/kitty/kitty.conf`. The Starship prompt colours are in
+`.config/starship.toml`, and its hex values use the `#RRGGBB` form.
+
+## Change the folder colour
+
+`papirus-folders -C orange --theme Papirus-Dark` runs in
+`config/hooks/normal/0200-papirus-orange.hook.chroot`. Other supported colours
+(`blue`, `red`, `violet`, `green`, ...) come from
+`papirus-folders -l --theme Papirus-Dark`.
+
+## Add or remove packages
+
+Edit the matching file in `config/package-lists/`:
+
+| File | Content |
+| --- | --- |
+| `01-base.list.chroot` | live system, kernel, firmware, firewall, ZRAM |
+| `02-desktop.list.chroot` | Plasma, SDDM, Breeze, Papirus, KDE apps |
+| `03-dev.list.chroot` | compilers, Git, Node, Rust, Neovim |
+| `04-creative.list.chroot` | Blender, Krita, GIMP, Inkscape, Kdenlive, OBS, Audacity |
+| `05-daily.list.chroot` | LibreOffice, Firefox, Thunderbird, VLC, GParted |
+| `06-containers.list.chroot` | Flatpak, Podman, Docker, Distrobox |
+| `07-installer.list.chroot` | Calamares, partition tools, GPU stack |
+
+`./build.sh --check` verifies every name against the Debian 13 archive before
+you spend an hour on a build.
+
+## Change the installer
+
+Calamares config lives in `config/includes.chroot/etc/calamares/`:
+
+* `settings.conf` - the install sequence. The three custom jobs run at fixed
+  points: `shellprocess@dbs-snapper` after `services-systemd`,
+  `shellprocess@dbs-drivers` after `packages`, `shellprocess@dbs-postinstall`
+  right before `umount`.
+* `modules/partition.conf` - default filesystem, LUKS, swap choices.
+* `modules/mount.conf` - Btrfs subvolumes and mount options.
+* `modules/shellprocess@*.conf` - which script each job runs.
+* Scripts: `config/includes.chroot/usr/local/bin/dbs-*`.
+
+Branding (title, images, slideshow, colours) is in
+`etc/calamares/branding/dragonball-super/`.
+
+## Change the boot menu
+
+* GRUB theme: `config/includes.chroot/usr/share/grub/themes/dragonball-super/`
+  (`theme.txt` and `background.png`).
+* Fonts are generated from DejaVu with `grub-mkfont` by
+  `config/hooks/normal/0300-theme-fonts.hook.chroot`. If you rename a font file,
+  update `theme.txt` and both GRUB script files
+  (`etc/grub.d/05_dragonball_super` and
+  `config/hooks/live/0100-grub-theme.hook.binary`).
+* Timeout and kernel parameters: `etc/default/grub`.
+
+## Change the desktop layout
+
+The top panel and floating dock come from
+`usr/share/plasma/look-and-feel/org.dragonball.super.desktop/contents/layout.js`.
+It runs when Plasma creates a layout for a new user. Existing Plasma configs
+keep their panels; adjust them by hand or delete
+`~/.config/plasma-org.kde.plasma.desktop-appletsrc` and log in again.
+
+## Rebuild only the images
+
+```sh
+sh scripts/make-assets.sh      # wallpaper, SDDM/GRUB backgrounds, logo, banner
+```
+
+The source art is in `assets/`. The script needs ImageMagick.

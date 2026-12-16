@@ -1,0 +1,51 @@
+#!/bin/bash
+# Dragon Ball Super OS - first login theme.
+# Plasma keeps Breeze Light until a theme is applied once for the user.
+# The skel autostart entry runs this script one time, then it deletes itself.
+set -u
+
+LNF=org.dragonball.super.desktop
+SCHEME=DragonBall-Super-Dark
+AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/dbs-first-login.log"
+
+mkdir -p "$(dirname "$LOG")"
+exec > >(tee -a "$LOG") 2>&1
+echo "== dbs-first-login: $(date -Is)"
+
+current_scheme() {
+    kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null
+}
+
+ok=0
+for try in 1 2 3 4 5; do
+    # Give plasmashell time to write its own config on the first start.
+    sleep 2
+    echo "-- try $try"
+    # The skel kdeglobals already name the scheme. plasma-apply-colorscheme
+    # then says "already set" and changes nothing in the running session.
+    # Remove the key first, so the apply really happens.
+    kwriteconfig6 --file kdeglobals --group General --key ColorScheme --delete
+    kwriteconfig6 --file kdeglobals --group UiSettings --key ColorScheme --delete
+    plasma-apply-lookandfeel --apply "$LNF" || true
+    plasma-apply-colorscheme "$SCHEME" || true
+    if [ "$(current_scheme)" = "$SCHEME" ]; then
+        ok=1
+        break
+    fi
+done
+
+echo "ColorScheme now: $(current_scheme)"
+
+# The wallpaper needs the desktop to be up, so set it after the theme.
+plasma-apply-wallpaperimage /usr/share/backgrounds/dragonball-super/wallpaper.png || true
+
+if [ "$ok" = 1 ]; then
+    rm -f "$AUTOSTART_DIR/dbs-first-login.desktop"
+    echo "Theme applied. Autostart entry removed."
+else
+    echo "Theme not applied. Autostart entry kept for the next login."
+fi
+
+echo "== dbs-first-login finished"
+exit 0

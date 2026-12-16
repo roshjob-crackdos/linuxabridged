@@ -1,0 +1,86 @@
+# Dragon Ball Super OS - Starship prompt
+# Cyan for context, Dragon Ball orange for actions and git.
+
+add_newline = true
+command_timeout = 1500
+
+format = """
+[](#29B6F6)\
+[  dbz  ](fg:#0B0E17 bg:#29B6F6)\
+[](fg:#29B6F6 bg:#131826)\
+[ $username ](fg:#29B6F6 bg:#131826)\
+[](fg:#131826 bg:#FF8F00)\
+[ $directory ](fg:#0B0E17 bg:#FF8F00)\
+$git_branch$git_status$docker_context$python$nodejs$rust$cmd_duration\
+[](fg:#FF8F00)\
+$line_break$character"""
+
+[character]
+success_symbol = "[❯](bold #29B6F6)"
+error_symbol = "[❯](bold #FF5C5C)"
+vimcmd_symbol = "[❮](bold #FF8F00)"
+disabled = false
+
+[username]
+style_user = "bold #29B6F6"
+style_root = "bold #FF8F00"
+format = "[$user]($style)"
+show_always = false
+
+[directory]
+style = "bold #0B0E17"
+format = "[ $path ]($style)"
+truncation_length = 3
+truncation_symbol = "…/"
+repo_root_style = "bold #0B0E17"
+
+[git_branch]
+style = "bold #ffffff"
+format = " [ $symbol$branch ]($style) "
+symbol = ""
+
+[git_status]
+style = "bold #ffffff"
+format = "[$all_status$ahead_behind ]($style)"
+conflicted = "!"
+ahead = "⇡${count}"
+behind = "⇣${count}"
+diverged = "⇕⇡${ahead_count}⇣${behind_count}"
+untracked = "?${count}"
+modified = "!${count}"
+staged = "+${count}"
+deleted = "✘${count}"
+
+[docker_context]
+style = "bold #29B6F6"
+format = "[ $context ]($style) "
+disabled = false
+
+[python]
+style = "bold #29B6F6"
+format = "[ py($version) ]($style)"
+
+[nodejs]
+style = "bold #52D273"
+format = "[ node($version) ]($style)"
+
+[rust]
+style = "bold #FF8F00"
+format = "[ rs($version) ]($style)"
+
+[cmd_duration]
+min_time = 1500
+style = "bold #A7B0C0"
+format = "[ took $duration ]($style)"
+
+[line_break]
+disabled = false
+
+[hostname]
+disabled = true
+
+[os]
+disabled = true
+
+[time]
+disabled = true

@@ -1,0 +1,75 @@
+#!/bin/bash
+# Dragon Ball Super OS - GPU driver detection for the installed system.
+# Runs inside the target chroot from Calamares (shellprocess@dbs-drivers).
+# Falls back to the open-source stack when the network is not available.
+set -u
+
+LOG=/var/log/dragonball-drivers.log
+exec > >(tee -a "$LOG") 2>&1
+
+echo "== dbs-driver-detect: $(date -Is)"
+
+if ! command -v lspci >/dev/null 2>&1; then
+    apt-get install -y --no-install-recommends pciutils || true
+fi
+
+GPU_INFO="$(lspci -nn 2>/dev/null | grep -Ei 'vga compatible|3d controller|display controller' || true)"
+echo "Detected display hardware:"
+echo "${GPU_INFO:-  (none found)}"
+
+PKGS=""
+BRANCH=""
+
+if echo "$GPU_INFO" | grep -qi 'nvidia'; then
+    BRANCH="nvidia"
+    PKGS="nvidia-driver nvidia-smi firmware-misc-nonfree"
+    # Hybrid graphics: keep Mesa for the integrated GPU (PRIME offload).
+    if echo "$GPU_INFO" | grep -qiE 'intel|amd|ati'; then
+        PKGS="$PKGS mesa-vulkan-drivers"
+    fi
+elif echo "$GPU_INFO" | grep -qiE 'amd|ati|radeon'; then
+    BRANCH="amd"
+    PKGS="firmware-amd-graphics mesa-vulkan-drivers mesa-utils libgl1-mesa-dri"
+elif echo "$GPU_INFO" | grep -qi 'intel'; then
+    BRANCH="intel"
+    PKGS="intel-media-va-driver mesa-vulkan-drivers mesa-utils libgl1-mesa-dri"
+else
+    BRANCH="generic"
+    PKGS="mesa-vulkan-drivers mesa-utils libgl1-mesa-dri"
+fi
+
+if [ -n "$(command -v nvidia-detect)" ] && [ "$BRANCH" = "nvidia" ]; then
+    if ! nvidia-detect -c >/dev/null 2>&1; then
+        echo "WARNING: nvidia-detect found no supported card. Keeping Nouveau/Mesa."
+        BRANCH="generic-nvidia"
+        PKGS="mesa-vulkan-drivers mesa-utils"
+    fi
+fi
+
+echo "Selected branch: $BRANCH"
+echo "Packages: $PKGS"
+
+# The target has no network in some installs; never fail the whole install.
+if ! getent hosts deb.debian.org >/dev/null 2>&1; then
+    echo "No network in target. Driver packages are left for the first boot:"
+    echo "  sudo apt install $PKGS"
+    exit 0
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update || true
+
+# shellcheck disable=SC2086
+if ! apt-get install -y --no-install-recommends $PKGS; then
+    echo "WARNING: driver install failed. The open-source stack stays in place."
+    echo "Retry later with: sudo apt install $PKGS"
+    exit 0
+fi
+
+# NVIDIA needs the kernel module in the initramfs.
+if [ "$BRANCH" = "nvidia" ]; then
+    /usr/bin/dbs-nvidia-setup || true
+fi
+
+echo "== dbs-driver-detect finished ($BRANCH)"
+exit 0

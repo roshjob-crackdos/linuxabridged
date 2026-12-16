@@ -1,0 +1,589 @@
+#!/usr/bin/env python3
+"""vegeta — Vegeta-voiced cosmetic cloak for APT (DBS OS prototype).
+
+Working name only: rename the file and every line still works.
+APT does all real work underneath, exactly like merlin. Stdlib only.
+Guardrails inherited from merlin: --bulma/--raw hands straight to apt,
+real errors pass through verbatim, apt's exit code is preserved.
+Prototype only — not installed system-wide, not grafted into any ISO yet.
+"""
+import os
+import random
+import re
+import signal
+import subprocess
+import sys
+import time
+
+VERSION = "0.1-prototype"
+
+_COLOR = sys.stdout.isatty() and "NO_COLOR" not in os.environ
+BLUE = "\033[38;5;75m" if _COLOR else ""      # Saiyan armor blue
+GOLD = "\033[38;5;220m" if _COLOR else ""     # Super Saiyan gold
+BOLD = "\033[1m" if _COLOR else ""
+DIM = "\033[2m" if _COLOR else ""
+RED = "\033[38;5;203m" if _COLOR else ""
+RESET = "\033[0m" if _COLOR else ""
+
+# ------------------------------------------------------- Krillin sprite
+# Tiny 16x16 pixel-art bald monk. Each time Krillin dies, the sprite plays
+# a short explosion: stand, shock, flash, boom, smoke, halo. It draws with
+# ANSI half blocks, so any truecolor terminal shows it. Not a TTY or
+# NO_COLOR set: skip the animation and keep the plain line.
+
+_SPRITE_PALETTE = {
+    ".": (0, 0, 0, 0),
+    "K": (20, 17, 15, 255),
+    "S": (242, 193, 141, 255),
+    "D": (201, 142, 90, 255),
+    "E": (26, 26, 26, 255),
+    "O": (255, 143, 0, 255),
+    "R": (201, 107, 0, 255),
+    "B": (41, 182, 246, 255),
+    "T": (28, 127, 181, 255),
+    "W": (255, 255, 255, 255),
+    "Y": (255, 228, 92, 255),
+    "G": (184, 192, 206, 255),
+    "L": (232, 236, 242, 255),
+    "M": (196, 58, 0, 255),
+    "H": (255, 213, 74, 255),
+    "P": (184, 74, 74, 255),
+}
+
+_SPRITE_FRAMES = [
+    [
+        "................",
+        ".....KKKKKK.....",
+        "....KSSSSSSK....",
+        "...KSSSSSSSSK...",
+        "...KSSESSESSK...",
+        "...KSSSSSSSSK...",
+        "....KDDDDDDK....",
+        "....KOOOOOOK....",
+        "...SKOOOOOOKS...",
+        "...SKOOOOOOKS...",
+        "...SKBBBBBBKS...",
+        "....KRRRRRRK....",
+        "....KRRRRRRK....",
+        "...KRRK..KRRK...",
+        "...KWWK..KWWK...",
+        "...KKKK..KKKK...",
+    ],
+    [
+        "................",
+        ".....KKKKKK.....",
+        "....KSSSSSSK..B.",
+        "...KSSSSSSSSKB..",
+        "...KSWESSEWSK...",
+        "...KSSSPPSSSK...",
+        "....KDDDDDDK....",
+        "...SKOOOOOOKS...",
+        "..S.KOOOOOO.K.S.",
+        "..S.KOOOOOO.K.S.",
+        "..S.KBBBBBBK.S..",
+        "....KRRRRRRK....",
+        "....KRRRRRRK....",
+        "...KRRK..KRRK...",
+        "...KWWK..KWWK...",
+        "...KKKK..KKKK...",
+    ],
+    [
+        "................",
+        "......YYYY......",
+        "....YYYYYYYY....",
+        "...YYWWWWWWYY...",
+        "..YYWWWWWWWWYY..",
+        "..YWWWWWWWWWWY..",
+        ".YYWWWWWWWWWWYY.",
+        ".YWWWWWWWWWWWWY.",
+        ".YWWWWWWWWWWWWY.",
+        ".YYWWWWWWWWWWYY.",
+        "..YWWWWWWWWWWY..",
+        "..YYWWWWWWWWYY..",
+        "...YYWWWWWWYY...",
+        "....YYYYYYYY....",
+        "......YYYY......",
+        "................",
+    ],
+    [
+        "................",
+        "..M..........M..",
+        "...MM..YY..MM...",
+        "..MMM.YWWY.MMM..",
+        ".MMYYYWWWWYYYMM.",
+        ".MYWWWWWWWWWWYM.",
+        "MMYWWWWWWWWWWYMM",
+        "MYWWWWWWWWWWWWYM",
+        "MMYWWWWWWWWWWYMM",
+        ".MYWWWWWWWWWWYM.",
+        ".MMYYYWWWWYYYMM.",
+        "..MMM.YWWY.MMM..",
+        "...MM..YY..MM...",
+        "..M..........M..",
+        "................",
+        "................",
+    ],
+    [
+        "................",
+        ".......HH.......",
+        "......H..H......",
+        "....GGGGGGGG....",
+        "...GLLLLLLLLG...",
+        "..GLLGGGGGGLLG..",
+        "..GLG..OO..GLG..",
+        "..GG...RR...GG..",
+        "...G........G...",
+        "................",
+        "....GG....GG....",
+        "...GLLG..GLLG...",
+        "..GLLGGLLGGLLG..",
+        "..GLGG.LL.GGLLG.",
+        "...GG......GG...",
+        "................",
+    ],
+    [
+        ".......HH.......",
+        "......H..H......",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ],
+]
+_SPRITE_DELAYS = (0.25, 0.18, 0.08, 0.12, 0.16, 0.08)
+
+def _sprite_line(top_row, bot_row):
+    parts = []
+    for x in range(16):
+        top = _SPRITE_PALETTE[top_row[x]]
+        bot = _SPRITE_PALETTE[bot_row[x]]
+        if top[3] == 0 and bot[3] == 0:
+            parts.append(" ")
+        elif top[3] and bot[3]:
+            parts.append(f"\033[38;2;{top[0]};{top[1]};{top[2]}m\033[48;2;{bot[0]};{bot[1]};{bot[2]}m\u2580")
+        elif top[3]:
+            parts.append(f"\033[38;2;{top[0]};{top[1]};{top[2]}m\u2580")
+        else:
+            parts.append(f"\033[38;2;{bot[0]};{bot[1]};{bot[2]}m\u2584")
+    return "  " + "".join(parts) + "\033[0m"
+
+def krillin_explodes():
+    """Play the little monk explosion at the terminal cursor."""
+    if "NO_COLOR" in os.environ or os.environ.get("VEGETA_NO_SPRITE"):
+        return
+    if not sys.stderr.isatty():
+        return
+    out = sys.stderr
+    rows = 8
+    out.write("\033[?25l")
+    out.flush()
+    try:
+        for frame, delay in zip(_SPRITE_FRAMES, _SPRITE_DELAYS):
+            for y in range(0, 16, 2):
+                out.write(_sprite_line(frame[y], frame[y + 1]) + "\n")
+            out.flush()
+            time.sleep(delay)
+            out.write(f"\033[{rows}A\033[J")
+            out.flush()
+    finally:
+        out.write("\033[?25h")
+        out.flush()
+
+# ---------------------------------------------------------------- Krillin
+# The owned counter. Every typo / failed command, Krillin dies again.
+# Stored per-user so it survives reboots on an installed system; on a
+# live demo it resets each boot, which is arguably funnier.
+
+def _state_file():
+    base = os.environ.get("SCOUTER_STATE_DIR") or os.path.join(
+        os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"),
+        "vegeta",
+    )
+    return os.path.join(base, "krillin-owned-count")
+
+def krillin_count():
+    try:
+        with open(_state_file()) as f:
+            return max(0, int(f.read().strip() or 0))
+    except (OSError, ValueError):
+        return 0
+
+_KRILLIN_LINES = {
+    1: "Krillin has died. Again. Shocking.",
+    5: "Krillin owned count: 5. He's not even trying anymore.",
+    10: "Krillin owned count: 10. Double digits. The Dragon Balls are getting tired.",
+    25: "Krillin owned count: 25. At this point it's a hobby.",
+    50: "Krillin owned count: 50. Shenron has started screening your calls.",
+    100: "Krillin owned count: 100. He's just a ghost with a parking spot now.",
+    9001: "Krillin owned count: 9001. IT'S OVER 9000! There is no way that can be right. …What? 9001. …WHAT, 9001? There's no way that can be right!",
+}
+
+def krillin_dies():
+    n = krillin_count() + 1
+    try:
+        path = _state_file()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            f.write(str(n))
+    except OSError:
+        pass  # the joke never breaks the tool
+    krillin_explodes()
+    line = _KRILLIN_LINES.get(n, f"Krillin owned count: {n}.")
+    print(f"{GOLD}{line}{RESET}", file=sys.stderr)
+    return n
+
+# ------------------------------------------------------------------- voice
+
+def banner():
+    print(f"{BLUE}{BOLD}◉ vegeta{RESET} {DIM}— prince of all package managers (APT underneath){RESET}", flush=True)
+
+def usage():
+    banner()
+    print("""
+Usage: vegeta [--bulma] <command> [packages...]
+
+  summon   <pkg...>   summon a package onto the system   (apt: install)
+  hakai    <pkg...>   erase a package from existence     (apt: remove)
+  scan     <term>     scan the repositories              (apt: search)
+  sense    <pkg>      sense a package's ki               (apt: info)
+  train               train (refresh package lists)      (apt: update)
+  powerup             power up everything installed      (apt: upgrade)
+  roster              list installed packages
+  krillin             check the owned count
+
+  --dry-run           preview only (summon/hakai/powerup)
+  --bulma             drop the act, straight apt output (alias: --raw)
+  --version           vegeta's version
+
+Apt names (install/remove/search/info/update/upgrade) still work.
+Real apt is always available if you want it raw. Hmph.""")
+
+_PRINCE_LINES = [
+    "I am the prince of all Saiyans.",
+    "Hmph. As expected.",
+    "Pathetic opposition. Done.",
+    "Another victory for the prince.",
+]
+
+def prince_gloats():
+    # Rare, no context. Roughly 1 in 12 successful commands.
+    if random.randint(1, 12) == 1:
+        print(f"{BLUE}{random.choice(_PRINCE_LINES)}{RESET}")
+
+# ------------------------------------------------------- apt output cloak
+# Real errors are never cloaked: matched lines pass through verbatim
+# (with a ✗ prefix) and apt's exit code propagates.
+
+_ERROR_RES = [
+    re.compile(r"^(E|W):"),
+    re.compile(r"^Err:"),
+    re.compile(r"^dpkg(-deb)?:"),
+    re.compile(r"^Errors were encountered"),
+    re.compile(r"returned error exit status"),
+]
+
+def _is_error(line):
+    return any(p.search(line) for p in _ERROR_RES)
+
+_PROMPT_RE = re.compile(
+    r"(?:Do you want to continue\?\s*\[[^\]]+\]\s*"
+    r"|(?:\[sudo\]\s*)?password for [^:\r\n]+:\s*)$",
+    re.IGNORECASE,
+)
+
+def _apt_env():
+    env = os.environ.copy()
+    env["LC_ALL"] = "C"
+    env["LANG"] = "C"
+    env["LANGUAGE"] = "C"
+    return env
+
+TRANSLATIONS = [
+    (re.compile(r"^Get:\d+ \S+ \S+ \S+ (\S+) \S+ ([^\s\[]+) \[([^\]]+)\]"),
+     r"summoning \1 (\2) [\3]…"),
+    (re.compile(r"^Get:\d+ \S+ (\S+) \S+.*$"), r"scanning the \1 sector…"),
+    (re.compile(r"^Get:\d+ (\S+).*$"), r"summoning from \1…"),
+    (re.compile(r"^Hit:\d+ \S+ (\S+).*$"), r"already scanned (\1). No change."),
+    (re.compile(r"^Ign:\d+ \S+ (\S+).*$"), r"ignoring dead source (\1)"),
+    (re.compile(r"^Fetched (\S+ \S+) in (\S+)"), r"summoned \1 in \2"),
+    (re.compile(r"^Reading package lists\.\.\. Done$"), "scan complete"),
+    (re.compile(r"^Reading package lists\.\.\."), "scanning package lists…"),
+    (re.compile(r"^Building dependency tree\.\.\.( Done)?$"), "measuring power levels…"),
+    (re.compile(r"^Reading state information\.\.\.( Done)?$"), "reading the battlefield…"),
+    (re.compile(r"^\(Reading database \.\.\. (\d+) files.*$"), r"reading the battlefield (\1 files)…"),
+    (re.compile(r"^\(Reading database \.\.\..*$"), "reading the battlefield…"),
+    (re.compile(r"^Calculating upgrade\.\.\.( Done)?$"), "calculating the power-up…"),
+    (re.compile(r"^The following NEW packages will be installed:"), "these will be summoned:"),
+    (re.compile(r"^The following additional packages will be installed:"), "these will be summoned alongside:"),
+    (re.compile(r"^The following packages will be REMOVED:"), "these will be hakai'd:"),
+    (re.compile(r"^The following packages will be upgraded:"), "these will power up:"),
+    (re.compile(r"^The following packages will be DOWNGRADED:"), "these will be weakened:"),
+    (re.compile(r"^The following packages have been kept back:"), "these are holding back:"),
+    (re.compile(r"^The following packages were automatically installed and are no longer required:$"),
+     "these are no longer required. Weaklings:"),
+    (re.compile(r"^Use 'apt autoremove' to remove them\.$"), "hakai them anytime with autoremove"),
+    (re.compile(r"^Suggested packages:"), "you might also summon:"),
+    (re.compile(r"^Recommended packages:"), "recommended allies:"),
+    (re.compile(r"^Need to get (.*) of archives\."), r"weight: \1 to summon"),
+    (re.compile(r"^After this operation, (.*)\."), r"on disk after: \1"),
+    (re.compile(r"^dpkg-preconfigure: unable to re-open stdin.*$"),
+     "note: dpkg-preconfigure couldn't re-open stdin (harmless under vegeta — summoning continues)"),
+    (re.compile(r"^Selecting previously unselected package (\S+)\.$"), r"choosing \1…"),
+    (re.compile(r"^Preparing to unpack \S+/([^_]+)_.*$"), r"capsule opening: \1…"),
+    (re.compile(r"^Unpacking (\S+) \(([^)]+)\).*$"), r"unsealing \1 (\2)…"),
+    (re.compile(r"^Setting up (\S+) \(([^)]+)\).*$"), r"powering up \1 (\2)…"),
+    (re.compile(r"^Removing (\S+) \(([^)]+)\).*$"), r"hakai: \1 (\2)…"),
+    (re.compile(r"^Processing triggers for (\S+) \(([^)]+)\).*$"), r"final form checks (\1 \2)…"),
+    (re.compile(r"^Inst (\S+) \[[^\]]+\] \(([^)]+)\)"), r"would power up \1 (\2)"),
+    (re.compile(r"^Inst (\S+) \(([^)]+)\)"), r"would summon \1 (\2)"),
+    (re.compile(r"^Conf (\S+) \(([^)]+)\)"), r"would power up \1 (\2)"),
+    (re.compile(r"^Remv (\S+)"), r"would hakai \1"),
+    (re.compile(r"^(\d+) upgraded, (\d+) newly installed, (\d+) to remove and (\d+) not upgraded\.$"),
+     r"tally: \1 powered up, \2 newly summoned, \3 hakai'd, \4 held"),
+    (re.compile(r"^Package '([^']+)' is not installed, so not removed$"),
+     r"\1 isn't here, so there's nothing to hakai. Coward."),
+]
+
+def translate_line(line):
+    if _is_error(line):
+        return f"{RED}✗{RESET} {line}"
+    for pat, repl in TRANSLATIONS:
+        if pat.search(line):
+            return pat.sub(repl, line)
+    return line
+
+def _emit(line, translate):
+    print(translate_line(line) if translate else line, flush=True)
+
+def _emit_raw(line, translate):
+    parts = [p for p in line.split("\r") if p]
+    out = []
+    for p in parts:
+        if p.startswith("(Reading database") and out and out[-1].startswith("(Reading database"):
+            out[-1] = p
+        else:
+            out.append(p)
+    for p in out:
+        _emit(p, translate)
+
+def run(cmd, translate=False):
+    """Stream apt output cloaked; prompts flush immediately; exit code kept."""
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                env=_apt_env() if translate else None,
+                                start_new_session=True)
+    except FileNotFoundError:
+        print(f"{RED}✗ couldn't run {cmd[0]} — not found.{RESET}", file=sys.stderr)
+        return 127
+    buf = ""
+    try:
+        while True:
+            chunk = os.read(proc.stdout.fileno(), 4096)
+            if not chunk:
+                break
+            buf += chunk.decode("utf-8", errors="replace")
+            while "\n" in buf:
+                line, buf = buf.split("\n", 1)
+                _emit_raw(line, translate)
+            if _PROMPT_RE.search(buf):
+                print(translate_line(buf) if translate else buf, end="", flush=True)
+                buf = ""
+    except KeyboardInterrupt:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            proc.terminate()
+        proc.wait()
+        print(f"\n{RED}✗ interrupted. Even I retreat sometimes. Tactically.{RESET}", file=sys.stderr)
+        return 130
+    if buf:
+        _emit_raw(buf, translate)
+    rc = proc.wait()
+    return 128 + (-rc) if rc < 0 else rc
+
+def _priv(cmd):
+    return cmd if os.geteuid() == 0 else ["sudo"] + cmd
+
+def _capture(cmd):
+    return subprocess.run(cmd, capture_output=True, text=True, errors="replace",
+                          env=_apt_env())
+
+# -------------------------------------------------------------------- main
+
+_ALIASES = {
+    "summon": "install", "install": "install", "i": "install",
+    "hakai": "remove", "remove": "remove", "rm": "remove",
+    "scan": "search", "search": "search", "s": "search",
+    "sense": "info", "info": "info",
+    "train": "update", "update": "update",
+    "powerup": "upgrade", "ascend": "upgrade", "upgrade": "upgrade",
+    "roster": "list", "list": "list",
+}
+
+def main(argv):
+    if "--bulma" in argv or "--raw" in argv:
+        # Bulma mode: drops the act. Straight apt, user's environment exact.
+        argv = [a for a in argv if a not in ("--bulma", "--raw")]
+        try:
+            return subprocess.call(["apt"] + argv)
+        except FileNotFoundError:
+            print(f"{RED}✗ couldn't run apt — not found.{RESET}", file=sys.stderr)
+            return 127
+    dry = "--dry-run" in argv
+    argv = [a for a in argv if a != "--dry-run"]
+    if not argv or argv[0] in ("-h", "--help", "help"):
+        usage()
+        return 0
+    if argv[0] in ("--version", "version"):
+        print(f"{BLUE}{BOLD}◉ vegeta {VERSION}{RESET} {DIM}— prince of all package managers (APT underneath){RESET}")
+        return 0
+    cmd, args = argv[0], argv[1:]
+
+    # Easter eggs first — they are not typos, Krillin lives.
+    if cmd == "krillin":
+        if args and args[0] == "reset":
+            try:
+                os.remove(_state_file())
+            except OSError:
+                pass
+            print("Krillin has been wished back. For now.")
+            return 0
+        n = krillin_count()
+        print(f"Krillin owned count: {n}" + (" — he's fine. For now." if n == 0 else "."))
+        return 0
+    if cmd == "shirt":
+        print("…We don't talk about the shirt.")
+        return 0
+    if cmd in ("galick-gun", "final-flash", "big-bang"):
+        print("Nice try. I'm not blowing up the package database for you.")
+        return 0
+
+    if cmd not in _ALIASES:
+        print(f"{RED}✗ What is this '{cmd}' nonsense?{RESET}", file=sys.stderr)
+        krillin_dies()
+        usage()
+        return 1
+    cmd = _ALIASES[cmd]
+    banner()
+
+    def need_args():
+        if not args:
+            print(f"{RED}✗ Give me a target, fool — a package name.{RESET}", file=sys.stderr)
+            return False
+        return True
+
+    rc = 0
+    if cmd == "install":
+        if not need_args():
+            return 1
+        print(f"{BLUE}Summoning:{RESET} {' '.join(args)}" + (" (preview)" if dry else "") + " — your wish shall be granted.", flush=True)
+        apt_cmd = ["apt-get", "install"] + (["-s"] if dry else []) + args
+        rc = run(apt_cmd if dry else _priv(apt_cmd), translate=True)
+        if rc == 0 and not dry:
+            print(f"{GOLD}Wish granted.{RESET}")
+    elif cmd == "remove":
+        if not need_args():
+            return 1
+        print(f"{BLUE}Hakai:{RESET} {' '.join(args)}" + (" (preview)" if dry else ""), flush=True)
+        apt_cmd = ["apt-get", "remove"] + (["-s"] if dry else []) + args
+        rc = run(apt_cmd if dry else _priv(apt_cmd), translate=True)
+        if rc == 0 and not dry:
+            print(f"{GOLD}Erased. It never existed.{RESET}")
+    elif cmd == "search":
+        if not need_args():
+            return 1
+        out = _capture(["apt-cache", "search"] + args)
+        lines = [l for l in out.stdout.splitlines() if l.strip()]
+        for line in lines:
+            name, _, desc = line.partition(" - ")
+            print(f"{BOLD}{name}{RESET} {DIM}— {desc}{RESET}")
+        if out.stderr.strip():
+            print(out.stderr.strip(), file=sys.stderr)
+        if lines:
+            n = len(lines)
+            if n > 9000:
+                print(f"{GOLD}Vegeta says {n:,} results. IT'S OVER 9000!{RESET}")
+            else:
+                print(f"{DIM}Vegeta says {n:,} result{'s' if n != 1 else ''}. Power level: unimpressive.{RESET}")
+        elif out.returncode == 0:
+            print(f"{DIM}The vegeta found nothing for '{' '.join(args)}'. Pathetic.{RESET}")
+        rc = out.returncode
+    elif cmd == "info":
+        if not need_args():
+            return 1
+        out = _capture(["apt-cache", "show"] + args)
+        shown, in_desc = [], False
+        for line in out.stdout.splitlines():
+            if not line.strip() and shown:
+                break
+            if line.startswith(("Package:", "Version:", "Homepage:")):
+                shown.append(line)
+                in_desc = False
+            elif line.startswith(("Description:", "Description-en:")):
+                shown.append("Description:" + line.split(":", 1)[1])
+                in_desc = True
+            elif in_desc and line.startswith(" "):
+                shown.append(line)
+            else:
+                in_desc = False
+        if shown:
+            print("\n".join(shown[:30]))
+        elif out.stdout.strip():
+            print(out.stdout[:2000])
+        if out.stderr.strip():
+            print(out.stderr.strip(), file=sys.stderr)
+        rc = out.returncode
+    elif cmd == "update":
+        print(f"{BLUE}Training montage…{RESET}", flush=True)
+        rc = run(_priv(["apt-get", "update"]), translate=True)
+    elif cmd == "upgrade":
+        print(f"{BLUE}Powering up everything…{RESET}" + (" (preview)" if dry else ""), flush=True)
+        apt_cmd = ["apt-get", "upgrade"] + (["-s"] if dry else [])
+        rc = run(apt_cmd if dry else _priv(apt_cmd), translate=True)
+    elif cmd == "list":
+        out = _capture(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${Status}\n"])
+        lines = []
+        for raw in out.stdout.splitlines():
+            name, _, rest = raw.partition("\t")
+            ver, _, status = rest.partition("\t")
+            if status == "install ok installed":
+                lines.append(f"{name}\t{ver}")
+        for line in lines[:50]:
+            name, _, ver = line.partition("\t")
+            print(f"{BOLD}{name:<32}{RESET} {DIM}{ver}{RESET}")
+        if len(lines) > 50:
+            print(f"{DIM}(showing first 50 of {len(lines)} warriors — pipe to grep to filter){RESET}")
+        else:
+            print(f"{DIM}({len(lines)} warriors on the roster){RESET}")
+        if out.stderr.strip():
+            print(out.stderr.strip(), file=sys.stderr)
+        rc = out.returncode
+
+    if rc == 0:
+        prince_gloats()
+    elif rc not in (130,):  # Ctrl-C is a tactical retreat, Krillin lives
+        krillin_dies()
+    return rc
+
+if __name__ == "__main__":
+    try:
+        _code = main(sys.argv[1:])
+        sys.stdout.flush()
+    except KeyboardInterrupt:
+        print(f"\n{RED}✗ interrupted.{RESET}", file=sys.stderr)
+        _code = 130
+    except BrokenPipeError:
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(devnull, sys.stdout.fileno())
+        _code = 0
+    sys.exit(_code)

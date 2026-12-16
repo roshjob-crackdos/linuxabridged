@@ -1,0 +1,103 @@
+#!/bin/bash
+# Dragon Ball Super OS - post-install finishing steps.
+# Runs inside the target chroot from Calamares (shellprocess@dbs-postinstall).
+set -u
+
+LOG=/var/log/dragonball-postinstall.log
+exec > >(tee -a "$LOG") 2>&1
+
+echo "== dbs-postinstall: $(date -Is)"
+
+# 1. Remove the live session user and its home directory.
+if id live >/dev/null 2>&1; then
+    userdel -r live 2>/dev/null || true
+fi
+rm -rf /home/live /home/live/.cache 2>/dev/null || true
+
+# 2. Remove the live-only autologin drop-in.
+rm -f /etc/sddm.conf.d/20-live-autologin.conf
+
+# 2b. Keep the dark SDDM theme even if the installer wrote its own drop-in.
+for f in /etc/sddm.conf.d/90-calamares.conf /etc/sddm.conf.d/99-calamares.conf; do
+    [ -f "$f" ] || continue
+    if grep -q '^\[Theme\]' "$f"; then
+        sed -i '/^Current=/d' "$f"
+    else
+        printf '\n[Theme]\n' >> "$f"
+    fi
+    sed -i '/^\[Theme\]/a Current=dragonball-super' "$f"
+    echo "Kept the SDDM theme in $f"
+done
+
+# 2c. Drop the SDDM state from the live session. It remembers the last user
+#     name, so the greeter would show "live" on the first boot.
+rm -f /var/lib/sddm/state.conf
+rm -rf /var/lib/sddm/.cache
+install -d -m 0750 -o sddm -g sddm /var/lib/sddm 2>/dev/null || true
+echo "Removed the SDDM state from the live session"
+
+# 3. The first real user gets Fish and the docker group.
+NEWUSER="$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $1 != "live" {print $1}' | head -1)"
+if [ -n "$NEWUSER" ]; then
+    echo "Configuring user: $NEWUSER"
+    usermod -s /usr/bin/fish "$NEWUSER" || true
+    getent group docker >/dev/null 2>&1 && usermod -aG docker "$NEWUSER" || true
+    chsh -s /usr/bin/fish "$NEWUSER" 2>/dev/null || true
+
+    # Pre-create container and snapshot helpers in the user's home.
+    install -d -o "$NEWUSER" -g "$NEWUSER" "/home/$NEWUSER/Projects"
+    install -d -o "$NEWUSER" -g "$NEWUSER" "/home/$NEWUSER/Projects/creative"
+    install -d -o "$NEWUSER" -g "$NEWUSER" "/home/$NEWUSER/Projects/dev"
+fi
+
+# 4. Services that must be enabled in the installed system.
+for unit in docker.service podman.socket ufw.service bluetooth.service \
+            zramswap.service fstrim.timer NetworkManager.service sddm.service \
+            snapper-timeline.timer snapper-cleanup.timer grub-btrfsd.service; do
+    systemctl enable "$unit" 2>/dev/null || true
+done
+
+# 4b. The SSH server stays off by default. The client (ssh, sshfs) stays.
+for unit in ssh.service ssh.socket; do
+    systemctl disable "$unit" 2>/dev/null || true
+done
+rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
+
+# 5. Firewall profile.
+if command -v ufw >/dev/null 2>&1; then
+    ufw --force reset >/dev/null 2>&1 || true
+    ufw default deny incoming || true
+    ufw default allow outgoing || true
+    ufw allow 1714:1764/tcp comment 'KDE Connect' || true
+    ufw allow 1714:1764/udp comment 'KDE Connect' || true
+    ufw allow 5353/udp comment 'mDNS' || true
+    ufw deny 22/tcp comment 'SSH off by default' || true
+    ufw --force enable || true
+fi
+
+# 6. Flatpak remote, system wide.
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --if-not-exists --system flathub \
+        https://flathub.org/repo/flathub.flatpakrepo || true
+fi
+
+# 7. Remove Calamares from the target if the live installer package stayed.
+#    The packages module already removes calamares-settings-debian.
+apt-get -y purge calamares-settings-debian 2>/dev/null || true
+
+# 8. Documentation and package cache cleanup.
+rm -rf /var/cache/apt/archives/*.deb
+rm -rf /var/lib/apt/lists/*
+apt-get clean || true
+
+# 9. Fresh machine-id for the installed system.
+rm -f /etc/machine-id
+systemd-machine-id-setup >/dev/null 2>&1 || true
+
+# 10. Regenerate the GRUB menu so snapshot entries and the theme land in it.
+if command -v update-grub >/dev/null 2>&1; then
+    update-grub || true
+fi
+
+echo "== dbs-postinstall finished"
+exit 0

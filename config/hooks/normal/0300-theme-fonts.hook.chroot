@@ -1,0 +1,47 @@
+#!/bin/sh
+# Dragon Ball Super OS - GRUB theme fonts and script permissions.
+set -u
+
+echo "== dbs: theme fonts"
+
+THEME=/usr/share/grub/themes/dragonball-super
+DEJAVU=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+DEJAVU_BOLD=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
+
+if command -v grub-mkfont >/dev/null 2>&1; then
+    if [ -f "$DEJAVU" ]; then
+        grub-mkfont -s 16 -o "$THEME/DejaVuSans-16.pf2"  "$DEJAVU"      || true
+        grub-mkfont -s 12 -o "$THEME/DejaVuSans-12.pf2"  "$DEJAVU"      || true
+        grub-mkfont -s 11 -o "$THEME/DejaVuSans-11.pf2"  "$DEJAVU"      || true
+    fi
+    if [ -f "$DEJAVU_BOLD" ]; then
+        grub-mkfont -s 26 -o "$THEME/DejaVuSansBold-26.pf2" "$DEJAVU_BOLD" || true
+    fi
+    echo "== dbs: GRUB fonts generated"
+else
+    echo "WARNING: grub-mkfont is missing. GRUB falls back to the built-in font."
+fi
+
+# The installed system gets the theme from /boot/grub/themes. Copy the real
+# files (theme.txt, background.png and the generated .pf2 fonts). A symlink
+# breaks at GRUB runtime on Btrfs subvolumes, where GRUB sees /@/usr, not /usr.
+if [ -d /boot/grub ]; then
+    mkdir -p /boot/grub/themes
+    rm -rf /boot/grub/themes/dragonball-super
+    cp -a "$THEME" /boot/grub/themes/dragonball-super
+    echo "== dbs: GRUB theme copied to /boot/grub/themes"
+else
+    echo "WARNING: /boot/grub is missing. The installed system has no GRUB theme."
+fi
+
+# Scripts used by Calamares and by the live session.
+chmod 755 /etc/grub.d/05_dragonball_super 2>/dev/null || true
+chmod 755 /etc/grub.d/41_snapshots-btrfs 2>/dev/null || true
+chmod 755 /usr/local/bin/dbs-* 2>/dev/null || true
+
+# SDDM theme permissions: QML and images must be world readable.
+chmod -R a+rX /usr/share/sddm/themes/dragonball-super 2>/dev/null || true
+chmod -R a+rX /usr/share/grub/themes/dragonball-super 2>/dev/null || true
+chmod -R a+rX /usr/share/plasma/look-and-feel/org.dragonball.super.desktop 2>/dev/null || true
+
+exit 0

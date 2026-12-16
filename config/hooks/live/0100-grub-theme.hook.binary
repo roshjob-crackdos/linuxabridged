@@ -1,0 +1,52 @@
+#!/bin/sh
+# Dragon Ball Super OS - theme the live ISO boot menu.
+# Runs in the binary stage; binary/ is the ISO root file tree.
+set -u
+
+echo "== dbs: live GRUB theme"
+
+BINARY="${PWD}"
+if [ ! -d "${BINARY}/boot/grub" ] && [ -d "${PWD}/../binary/boot/grub" ]; then
+    BINARY="${PWD}/../binary"
+fi
+
+GRUB_DIR="${BINARY}/boot/grub"
+THEME_SRC="${PWD}/../chroot/usr/share/grub/themes/dragonball-super"
+[ -d "${THEME_SRC}" ] || THEME_SRC="${PWD}/chroot/usr/share/grub/themes/dragonball-super"
+
+if [ ! -d "${GRUB_DIR}" ]; then
+    echo "note: ${GRUB_DIR} is missing; live menu keeps the default look"
+    exit 0
+fi
+
+if [ -d "${THEME_SRC}" ]; then
+    mkdir -p "${GRUB_DIR}/themes"
+    cp -a "${THEME_SRC}" "${GRUB_DIR}/themes/dragonball-super"
+fi
+
+CFG="${GRUB_DIR}/grub.cfg"
+if [ -f "${CFG}" ] && ! grep -q 'dragonball-super/theme.txt' "${CFG}"; then
+    cat >> "${CFG}" <<'EOF'
+
+# Dragon Ball Super OS - theme
+if [ -e "${prefix}/themes/dragonball-super/theme.txt" ]; then
+    insmod all_video
+    insmod gfxterm
+    set gfxmode=1920x1080,1600x900,auto
+    terminal_output gfxterm
+    loadfont "${prefix}/themes/dragonball-super/DejaVuSans-16.pf2"
+    loadfont "${prefix}/themes/dragonball-super/DejaVuSans-12.pf2"
+    loadfont "${prefix}/themes/dragonball-super/DejaVuSans-11.pf2"
+    loadfont "${prefix}/themes/dragonball-super/DejaVuSansBold-26.pf2"
+    set theme="${prefix}/themes/dragonball-super/theme.txt"
+    export theme
+    set timeout_style=menu
+    set timeout=10
+fi
+EOF
+    echo "== dbs: live grub.cfg patched"
+else
+    echo "note: live grub.cfg already themed or missing"
+fi
+
+exit 0

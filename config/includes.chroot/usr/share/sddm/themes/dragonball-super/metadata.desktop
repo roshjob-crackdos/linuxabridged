@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=LinuxAbridged
+Comment=LinuxAbridged dark SDDM theme
+Type=Application
+QtVersion=6
+
+[SddmGreeterTheme]
+Name=LinuxAbridged
+Description=LinuxAbridged dark SDDM theme
+Type=sddm-theme
+Version=1.0
+QtVersion=6

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Dragon Ball Super OS - no SSH server by default.
+# The live image and the installed system must not listen on port 22.
+# The SSH client (openssh-client) stays: git, sshfs and KDE Connect use it.
+set -u
+
+echo "== dbs: SSH server off"
+
+# 1. No SSH server package. Purge it if a dependency pulled it in.
+for pkg in openssh-server dropbear-run dropbear; do
+    if dpkg -s "$pkg" >/dev/null 2>&1; then
+        echo "removing $pkg"
+        DEBIAN_FRONTEND=noninteractive apt-get -y purge "$pkg" || true
+    fi
+done
+
+# 2. Remove the enable links that a server package would install.
+rm -f /etc/systemd/system/multi-user.target.wants/ssh.service \
+      /etc/systemd/system/sockets.target.wants/ssh.socket \
+      /etc/systemd/system/multi-user.target.wants/dropbear.service 2>/dev/null || true
+
+# 3. Mask the units, but only when they exist. Masking a missing unit would
+#    block a later install of the server for no reason.
+for unit in ssh.service ssh.socket; do
+    if [ -e "/lib/systemd/system/$unit" ] || [ -e "/usr/lib/systemd/system/$unit" ]; then
+        systemctl disable "$unit" >/dev/null 2>&1 || true
+        systemctl mask "$unit" >/dev/null 2>&1 || true
+        echo "disabled and masked $unit"
+    fi
+done
+
+# 4. No host keys in an image.
+rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
+
+echo "== dbs: SSH server off (done)"
+exit 0

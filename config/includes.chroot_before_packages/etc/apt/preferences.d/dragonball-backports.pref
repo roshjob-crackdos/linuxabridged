@@ -1,0 +1,11 @@
+# Dragon Ball Super OS - backports kernel
+# This file is copied into the chroot *before* packages are installed.
+# config/archives adds the trixie-backports repo. Without this pin apt would
+# take linux-image-amd64 from trixie (6.12) instead of backports (7.x).
+Package: linux-image-amd64 linux-headers-amd64 linux-image-* linux-headers-* linux-base linux-kbuild-*
+Pin: release n=trixie-backports
+Pin-Priority: 700
+
+Package: firmware-* intel-microcode amd64-microcode
+Pin: release n=trixie-backports
+Pin-Priority: 600

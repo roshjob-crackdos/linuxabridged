@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=LinuxAbridged first login
+Comment=Apply the dark theme once, then remove this entry
+Exec=/usr/local/bin/dbs-first-login
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel
+Hidden=false
+NoDisplay=true

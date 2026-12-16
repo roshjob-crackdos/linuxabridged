@@ -1,0 +1,90 @@
+#!/bin/sh
+# Dragon Ball Super OS - third party pieces that Debian 13 does not package:
+#   * grub-btrfs (snapshot entries in GRUB)
+#   * papirus-folders (folder colour utility)
+#   * VS Code apt repository (the installer/IDE the ISO ships)
+# Network failures must not abort the build; each block degrades to a warning.
+set -u
+
+echo "== dbs: third party setup"
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# --- grub-btrfs -----------------------------------------------------------
+# Upstream's make install overwrites /etc/default/grub-btrfs/config with its
+# example file. Save our config first and put it back after the install.
+if [ -f /etc/default/grub-btrfs/config ]; then
+    cp -a /etc/default/grub-btrfs/config "$WORK/grub-btrfs-config.keep"
+fi
+if [ ! -x /usr/bin/grub-btrfs ] && [ ! -f /etc/grub.d/41_snapshots-btrfs ]; then
+    if git clone --depth=1 https://github.com/Antynea/grub-btrfs.git "$WORK/grub-btrfs" 2>/dev/null; then
+        # Upstream ships a Makefile with an install target; use it first.
+        if make -C "$WORK/grub-btrfs" install >/dev/null 2>&1; then
+            echo "== dbs: grub-btrfs installed with make install"
+        fi
+        SRC="$WORK/grub-btrfs/src"
+        [ -d "$SRC" ] || SRC="$WORK/grub-btrfs"
+        if [ -f "$SRC/grub-btrfs" ]; then
+            install -D -m 755 "$SRC/grub-btrfs" /usr/bin/grub-btrfs
+        fi
+        if [ -f "$SRC/41_snapshots-btrfs" ]; then
+            install -D -m 755 "$SRC/41_snapshots-btrfs" /etc/grub.d/41_snapshots-btrfs
+        fi
+        if [ -f "$SRC/grub-btrfsd" ]; then
+            install -D -m 755 "$SRC/grub-btrfsd" /usr/bin/grub-btrfsd
+        fi
+        UNIT="$(find "$WORK/grub-btrfs" -name 'grub-btrfsd.service' -print -quit 2>/dev/null || true)"
+        if [ -n "$UNIT" ]; then
+            install -D -m 644 "$UNIT" /etc/systemd/system/grub-btrfsd.service
+        fi
+        if [ -f "$WORK/grub-btrfs-config.keep" ]; then
+            install -D -m 644 "$WORK/grub-btrfs-config.keep" /etc/default/grub-btrfs/config
+        fi
+        echo "== dbs: grub-btrfs installed from upstream"
+    else
+        echo "WARNING: grub-btrfs could not be fetched. Snapshot menu entries stay off."
+    fi
+else
+    echo "== dbs: grub-btrfs already present"
+fi
+
+# --- papirus-folders ------------------------------------------------------
+if ! command -v papirus-folders >/dev/null 2>&1; then
+    if curl -fsSL --retry 3 \
+        https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/master/papirus-folders \
+        -o "$WORK/papirus-folders"; then
+        install -D -m 755 "$WORK/papirus-folders" /usr/bin/papirus-folders
+        echo "== dbs: papirus-folders installed"
+    else
+        echo "WARNING: papirus-folders could not be fetched. Folders keep the default colour."
+    fi
+fi
+
+# --- VS Code --------------------------------------------------------------
+if ! command -v code >/dev/null 2>&1; then
+    install -d /etc/apt/keyrings
+    if curl -fsSL --retry 3 https://packages.microsoft.com/keys/microsoft.asc \
+        | gpg --dearmor > /etc/apt/keyrings/microsoft.gpg 2>/dev/null; then
+        cat > /etc/apt/sources.list.d/vscode.list <<'EOF'
+deb [arch=amd64 signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/code stable main
+EOF
+        apt-get update || true
+        if apt-get install -y code; then
+            echo "== dbs: VS Code installed"
+        else
+            echo "WARNING: VS Code install failed. VSCodium is available as a Flatpak."
+        fi
+    else
+        echo "WARNING: Microsoft key could not be fetched. VS Code stays out of the image."
+    fi
+fi
+
+# --- Flathub --------------------------------------------------------------
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --system --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo || \
+        echo "WARNING: Flathub remote could not be added at build time."
+fi
+
+exit 0

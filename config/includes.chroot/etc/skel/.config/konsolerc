@@ -1,0 +1,11 @@
+[Desktop Entry]
+DefaultProfile=DBSuper.profile
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled
+ColorScheme=DragonBall-Super
+ShowMenuBar=false
+
+[General]
+ConfigVersion=1

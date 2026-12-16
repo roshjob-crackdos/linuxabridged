@@ -1,0 +1,49 @@
+[General]
+ColorScheme=DragonBall-Super-Dark
+Name=DragonBall-Super-Dark
+TerminalApplication=konsole
+TerminalService=org.kde.konsole.desktop
+BrowserApplication=firefox-esr.desktop
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+menuFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Noto Sans,8,-1,5,50,0,0,0,0,0
+toolBarFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+activeFont=Noto Sans,10,-1,5,75,0,0,0,0,0
+
+[KDE]
+LookAndFeelPackage=org.dragonball.super.desktop
+widgetStyle=Breeze
+SingleClick=false
+AnimationDurationFactor=1
+ShowDeleteCommand=true
+DoubleClickInterval=400
+BalanceBrightness=false
+ColorSchemeHash=
+
+[Icons]
+Theme=Papirus-Dark
+
+[UiSettings]
+ColorScheme=DragonBall-Super-Dark
+
+[KFileDialog Settings]
+Show Hidden Files=false
+Show Inline Previews=true
+Sort by=Name
+Sort directories first=true
+View Style=DetailTree
+
+[PreviewSettings]
+EnableRemoteFolderThumbnail=false
+MaximumSize=104857600
+
+[DirSelect Dialog]
+DirSelectDialog Size=900,600
+
+[Toolbar style]
+IconSize=22
+ToolButtonStyle=IconOnly

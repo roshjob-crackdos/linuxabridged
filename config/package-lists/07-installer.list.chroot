@@ -1,0 +1,21 @@
+# Dragon Ball Super OS - Calamares installer and disk tooling
+calamares
+calamares-settings-debian
+pkexec
+parted
+lvm2
+cryptsetup
+xfsprogs
+f2fs-tools
+exfatprogs
+ntfs-3g
+dosfstools
+
+# GPU support for the live session and the driver helper
+dkms
+nvidia-detect
+mesa-vulkan-drivers
+mesa-utils
+libgl1-mesa-dri
+va-driver-all
+intel-media-va-driver

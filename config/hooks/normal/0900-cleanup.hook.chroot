@@ -1,0 +1,37 @@
+#!/bin/sh
+# Dragon Ball Super OS - shrink the live image and remove host identity.
+set -u
+
+echo "== dbs: cleanup"
+
+apt-get clean || true
+rm -rf /var/lib/apt/lists/* || true
+rm -rf /var/cache/apt/archives/*.deb || true
+rm -rf /var/cache/debconf/*-old || true
+rm -rf /var/log/*.log /var/log/apt/* /var/log/journal/* || true
+rm -rf /root/.cache /root/.thumbnails || true
+rm -f /etc/machine-id || true
+: > /etc/machine-id
+rm -f /var/lib/dbus/machine-id || true
+
+# No pre-seeded host keys in a live image.
+rm -f /etc/ssh/ssh_host_* 2>/dev/null || true
+
+# Locale data for every language would cost a lot of space; keep the
+# generated locales only.
+if command -v localepurge >/dev/null 2>&1; then
+    localepurge >/dev/null 2>&1 || true
+fi
+
+# Trim documentation that the live session never opens.
+if [ -d /usr/share/doc ]; then
+    find /usr/share/doc -mindepth 2 -maxdepth 2 -type f \
+        \( -name '*.pdf' -o -name '*.ps.gz' -o -name '*.html' \) -delete 2>/dev/null || true
+fi
+
+# Final permission pass on our own scripts and themes.
+chmod 755 /usr/local/bin/dbs-* 2>/dev/null || true
+chmod 644 /etc/sddm.conf.d/*.conf 2>/dev/null || true
+chmod 644 /etc/calamares/settings.conf 2>/dev/null || true
+
+exit 0

@@ -1,0 +1,180 @@
+/* Dragon Ball Super OS - Calamares styling
+   Midnight background, card surfaces, blue focus, orange actions. */
+
+QWidget {
+    background-color: #0B0E17;
+    color: #E6EAF2;
+    font-family: "Noto Sans";
+    font-size: 10pt;
+}
+
+QFrame, QGroupBox, QScrollArea, QStackedWidget {
+    background-color: #0B0E17;
+}
+
+QLabel {
+    background: transparent;
+    color: #E6EAF2;
+}
+
+QLabel#heading, QLabel#title {
+    color: #FF8F00;
+    font-size: 16pt;
+    font-weight: 600;
+}
+
+QLabel#hint {
+    color: #A7B0C0;
+}
+
+QPushButton {
+    background-color: #131826;
+    border: 1px solid #22304A;
+    border-radius: 6px;
+    padding: 7px 16px;
+    color: #E6EAF2;
+}
+
+QPushButton:hover {
+    border-color: #29B6F6;
+    background-color: #1B2233;
+}
+
+QPushButton:pressed {
+    background-color: #0F1420;
+}
+
+QPushButton:default, QPushButton#next, QPushButton#install {
+    background-color: #FF8F00;
+    border: 1px solid #FF8F00;
+    color: #0B0E17;
+    font-weight: 600;
+}
+
+QPushButton:default:hover, QPushButton#next:hover, QPushButton#install:hover {
+    background-color: #FFB340;
+}
+
+QPushButton:disabled {
+    background-color: #131826;
+    border-color: #1B2233;
+    color: #5E6B82;
+}
+
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+    background-color: #0F1420;
+    border: 1px solid #22304A;
+    border-radius: 6px;
+    padding: 6px;
+    color: #E6EAF2;
+    selection-background-color: #29B6F6;
+    selection-color: #06131B;
+}
+
+QLineEdit:focus, QTextEdit:focus, QComboBox:focus, QSpinBox:focus {
+    border-color: #29B6F6;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #131826;
+    border: 1px solid #22304A;
+    selection-background-color: #29B6F6;
+    selection-color: #06131B;
+}
+
+QTableView, QListView, QTreeView {
+    background-color: #0F1420;
+    alternate-background-color: #131826;
+    border: 1px solid #22304A;
+    gridline-color: #22304A;
+    selection-background-color: #29B6F6;
+    selection-color: #06131B;
+}
+
+QHeaderView::section {
+    background-color: #131826;
+    color: #A7B0C0;
+    border: 0;
+    padding: 5px;
+}
+
+QProgressBar {
+    background-color: #131826;
+    border: 1px solid #22304A;
+    border-radius: 5px;
+    text-align: center;
+    color: #E6EAF2;
+}
+
+QProgressBar::chunk {
+    background-color: #29B6F6;
+    border-radius: 4px;
+}
+
+QCheckBox, QRadioButton {
+    background: transparent;
+    color: #E6EAF2;
+}
+
+QCheckBox::indicator, QRadioButton::indicator {
+    width: 16px;
+    height: 16px;
+}
+
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {
+    background-color: #FF8F00;
+    border: 1px solid #FF8F00;
+}
+
+QCheckBox::indicator:unchecked, QRadioButton::indicator:unchecked {
+    background-color: #0F1420;
+    border: 1px solid #22304A;
+}
+
+QTabWidget::pane {
+    border: 1px solid #22304A;
+    background-color: #0B0E17;
+}
+
+QTabBar::tab {
+    background-color: #131826;
+    color: #A7B0C0;
+    padding: 7px 14px;
+    border: 1px solid #22304A;
+}
+
+QTabBar::tab:selected {
+    background-color: #1B2233;
+    color: #29B6F6;
+    border-bottom: 2px solid #FF8F00;
+}
+
+QScrollBar:vertical {
+    background: #0B0E17;
+    width: 10px;
+}
+
+QScrollBar::handle:vertical {
+    background: #22304A;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #29B6F6;
+}
+
+QScrollBar::add-line, QScrollBar::sub-line {
+    height: 0;
+}
+
+QToolTip {
+    background-color: #131826;
+    color: #E6EAF2;
+    border: 1px solid #29B6F6;
+    padding: 4px;
+}
+
+QCalendarWidget QWidget {
+    background-color: #0F1420;
+}

@@ -1,0 +1,15 @@
+# Dragon Ball Super OS - GRUB defaults
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=5
+GRUB_TIMEOUT_STYLE=menu
+GRUB_DISTRIBUTOR="LinuxAbridged"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 zswap.enabled=0"
+GRUB_CMDLINE_LINUX=""
+GRUB_PRELOAD_MODULES="part_gpt part_msdos btrfs"
+GRUB_TERMINAL_OUTPUT="gfxterm"
+GRUB_GFXMODE="1920x1080,1600x900,auto"
+GRUB_GFXPAYLOAD_LINUX="keep"
+GRUB_THEME="/boot/grub/themes/dragonball-super/theme.txt"
+GRUB_DISABLE_OS_PROBER=false
+GRUB_BACKGROUND="/boot/grub/themes/dragonball-super/background.png"
+GRUB_DISABLE_RECOVERY=false

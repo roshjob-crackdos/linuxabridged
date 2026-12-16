@@ -1,0 +1,35 @@
+#!/bin/sh
+# Dragon Ball Super OS - orange Papirus folders.
+# System highlights stay electric blue (#29B6F6); only the folders go orange.
+set -u
+
+echo "== dbs: papirus folders"
+
+if [ ! -d /usr/share/icons/Papirus-Dark ]; then
+    echo "ERROR: Papirus-Dark is not installed. papirus-icon-theme must be in the package list."
+    exit 0
+fi
+
+if command -v papirus-folders >/dev/null 2>&1; then
+    if papirus-folders -C orange --theme Papirus-Dark; then
+        echo "== dbs: Papirus-Dark folders set to orange"
+    else
+        echo "WARNING: papirus-folders failed. Folders keep the package default."
+    fi
+else
+    echo "WARNING: papirus-folders is missing. Folders keep the package default."
+fi
+
+# Refresh caches so KDE and GTK see the new symlinks.
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -f -t /usr/share/icons/Papirus-Dark >/dev/null 2>&1 || true
+fi
+
+# Default icon theme, for both KDE and GTK apps.
+install -d /etc/xdg
+cat > /etc/xdg/xdg-dragonball-super.cfg <<'EOF'
+[Icons]
+Theme=Papirus-Dark
+EOF
+
+exit 0

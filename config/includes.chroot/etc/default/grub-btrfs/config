@@ -1,0 +1,13 @@
+# Dragon Ball Super OS - grub-btrfs settings
+# Snapshot entries are added to the GRUB menu by /etc/grub.d/41_snapshots-btrfs.
+# Schema for current upstream grub-btrfs (master-2026-08): TITLE_FORMAT is an
+# array of column names, not a printf format string.
+
+GRUB_BTRFS_SUBMENUNAME="Btrfs snapshots - rollback"
+GRUB_BTRFS_LIMIT="20"
+GRUB_BTRFS_TITLE_FORMAT=("date" "snapshot" "type" "description")
+GRUB_BTRFS_SHOW_SNAPSHOTS_FOUND="true"
+GRUB_BTRFS_SHOW_TOTAL_SNAPSHOTS_FOUND="true"
+GRUB_BTRFS_OVERRIDE_BOOT_PARTITION_DETECTION="false"
+GRUB_BTRFS_IGNORE_SPECIFIC_PATH=("@")
+GRUB_BTRFS_IGNORE_PREFIX_PATH=("var/lib/docker" "@var/lib/docker" "@/var/lib/docker" "var/lib/containers" "@var/lib/containers" "@/var/lib/containers" "@cache" "@tmp" "@/cache" "@/tmp")

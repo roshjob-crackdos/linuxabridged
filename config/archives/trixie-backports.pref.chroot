@@ -1,0 +1,7 @@
+Package: linux-image-amd64 linux-headers-amd64 linux-image-* linux-headers-* linux-base linux-kbuild-*
+Pin: release n=trixie-backports
+Pin-Priority: 600
+
+Package: firmware-* intel-microcode amd64-microcode
+Pin: release n=trixie-backports
+Pin-Priority: 600

@@ -1,0 +1,9 @@
+[DragonBall-Super-Desktop]
+title=Dragon Ball Super OS desktop
+description=Local discovery, KDE Connect and media sharing for a trusted home or studio network
+ports=1714:1764/tcp|1714:1764/udp|5353/udp|1900/udp|49152:49160/udp
+
+[KDE-Connect]
+title=KDE Connect
+description=Phone integration: notifications, clipboard, file transfer
+ports=1714:1764/tcp|1714:1764/udp

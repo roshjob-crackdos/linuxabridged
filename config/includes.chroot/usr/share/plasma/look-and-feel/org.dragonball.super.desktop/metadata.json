@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Description": "Dragon Ball Super Dark - midnight blue, electric blue highlights, Dragon Ball orange accents",
+        "Id": "org.dragonball.super.desktop",
+        "License": "GPL-3.0+",
+        "Name": "Dragon Ball Super Dark",
+        "Version": "1.0"
+    },
+    "X-KDE-Metadata": {
+        "Name": "Dragon Ball Super Dark",
+        "Version": "1.0"
+    }
+}

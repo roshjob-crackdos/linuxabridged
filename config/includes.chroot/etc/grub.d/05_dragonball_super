@@ -1,0 +1,27 @@
+#!/bin/sh
+# Dragon Ball Super OS - load theme fonts and set the GRUB theme.
+set -e
+
+THEME_DIR="${prefix}/themes/dragonball-super"
+
+cat << EOF
+if [ -e "\${prefix}/themes/dragonball-super/theme.txt" ]; then
+    if [ -e "\${prefix}/themes/dragonball-super/DejaVuSans-16.pf2" ]; then
+        loadfont "\${prefix}/themes/dragonball-super/DejaVuSans-16.pf2"
+    fi
+    if [ -e "\${prefix}/themes/dragonball-super/DejaVuSans-11.pf2" ]; then
+        loadfont "\${prefix}/themes/dragonball-super/DejaVuSans-11.pf2"
+    fi
+    if [ -e "\${prefix}/themes/dragonball-super/DejaVuSans-12.pf2" ]; then
+        loadfont "\${prefix}/themes/dragonball-super/DejaVuSans-12.pf2"
+    fi
+    if [ -e "\${prefix}/themes/dragonball-super/DejaVuSansBold-26.pf2" ]; then
+        loadfont "\${prefix}/themes/dragonball-super/DejaVuSansBold-26.pf2"
+    fi
+    set theme="\${prefix}/themes/dragonball-super/theme.txt"
+    export theme
+    set gfxmode=1920x1080,1600x900,auto
+    insmod gfxterm
+    terminal_output gfxterm
+fi
+EOF

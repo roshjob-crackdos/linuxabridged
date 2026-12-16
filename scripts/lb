@@ -1,0 +1,36 @@
+#!/bin/sh
+# Dragon Ball Super OS - launcher for the vendored live-build scripts.
+# The system live-build on Ubuntu is too old for UEFI (grub-efi) images,
+# so this runs local/live-build with LIVE_BUILD pointed at it.
+#
+# live-build's own scripts call `lb config` and `lb <stage>` internally, so a
+# symlink named `lb` is placed on PATH to keep every nested call on the
+# vendored copy.
+set -eu
+
+SELF="$(readlink -f "$0")"
+ROOT="$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)"
+LIVE_BUILD="$ROOT/local/live-build"
+export LIVE_BUILD
+
+BIN="$ROOT/.cache/bin"
+mkdir -p "$BIN"
+if [ ! -L "$BIN/lb" ] || [ "$(readlink -f "$BIN/lb")" != "$SELF" ]; then
+    ln -sfn "$SELF" "$BIN/lb"
+fi
+PATH="$BIN:$PATH"
+export PATH
+
+if [ $# -eq 0 ]; then
+    echo "usage: scripts/lb {config|build|clean}" >&2
+    exit 1
+fi
+
+CMD="$1"
+shift
+if [ ! -x "$LIVE_BUILD/scripts/build/$CMD" ]; then
+    echo "local/live-build is missing $CMD. Run: sh scripts/get-live-build.sh" >&2
+    exit 1
+fi
+
+exec "$LIVE_BUILD/scripts/build/$CMD" "$@"

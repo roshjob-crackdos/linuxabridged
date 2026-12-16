@@ -1,0 +1,25 @@
+# Dragon Ball Super OS - development
+git
+git-lfs
+build-essential
+cmake
+pkg-config
+python3
+python3-pip
+python3-venv
+python3-dev
+nodejs
+npm
+rustup
+neovim
+tmux
+ripgrep
+fd-find
+fzf
+bat
+jq
+tree
+htop
+btop
+shellcheck
+lazygit

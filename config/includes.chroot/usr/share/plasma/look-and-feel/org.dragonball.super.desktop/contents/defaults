@@ -1,0 +1,27 @@
+[General]
+ColorScheme=DragonBall-Super-Dark
+Name=DragonBall-Super-Dark
+LookAndFeelPackage=org.dragonball.super.desktop
+widgetStyle=Breeze
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=JetBrains Mono,10,-1,5,50,0,0,0,0,0
+menuFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Noto Sans,8,-1,5,50,0,0,0,0,0
+toolBarFont=Noto Sans,10,-1,5,50,0,0,0,0,0
+
+[KDE]
+widgetStyle=Breeze
+SingleClick=false
+AnimationDurationFactor=1
+
+[Icons]
+Theme=Papirus-Dark
+
+[UiSettings]
+ColorScheme=DragonBall-Super-Dark
+
+[Wallpapers]
+usersWallpapers=/usr/share/backgrounds/dragonball-super/wallpaper.png
+
+[Wallpaper]
+Image=file:///usr/share/backgrounds/dragonball-super/wallpaper.png

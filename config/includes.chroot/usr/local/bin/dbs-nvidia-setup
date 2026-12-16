@@ -1,0 +1,30 @@
+#!/bin/bash
+# Dragon Ball Super OS - NVIDIA finishing steps.
+# Called by dbs-driver-detect when a proprietary NVIDIA driver was installed.
+set -u
+
+echo "== dbs-nvidia-setup"
+
+# Early KMS so the module is loaded by the initramfs.
+printf 'options nvidia-drm modeset=1 fbdev=1\n' > /etc/modprobe.d/dragonball-nvidia.conf
+printf 'nvidia\nnvidia_modeset\nnvidia_uvm\nnvidia_drm\n' > /etc/modules-load.d/dragonball-nvidia.conf
+
+# Wayland needs modeset=1 on the nvidia_drm module.
+if [ -f /etc/default/grub ]; then
+    if ! grep -q 'nvidia_drm.modeset=1' /etc/default/grub; then
+        sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 nvidia_drm.modeset=1"/' /etc/default/grub
+    fi
+fi
+
+# Rebuild the initramfs with the module inside.
+if command -v update-initramfs >/dev/null 2>&1; then
+    update-initramfs -u -k all || true
+fi
+
+# Refresh the GRUB configuration if it already exists.
+if [ -f /boot/grub/grub.cfg ] && command -v update-grub >/dev/null 2>&1; then
+    update-grub || true
+fi
+
+echo "== dbs-nvidia-setup finished"
+exit 0

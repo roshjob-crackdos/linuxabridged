@@ -1,0 +1,36 @@
+# live-build output and local build state
+/.build/
+/config/binary
+config/bootstrap
+config/chroot
+config/common
+config/source
+config/includes.binary
+binary/
+*.iso
+*.iso.sha256
+*.zsync
+build.log
+/binary.modified_timestamps
+/chroot/
+/chroot.files
+/chroot.packages.install
+/chroot.packages.live
+/cache/
+/local/bin/
+/live-image-amd64.contents
+/live-image-amd64.files
+/live-image-amd64.packages
+
+# local toolchain and caches
+local/live-build/
+.toolchain/
+.cache/
+
+# generated theme images (rebuilt by scripts/make-assets.sh)
+config/includes.chroot/usr/share/backgrounds/dragonball-super/*.png
+config/includes.chroot/usr/share/sddm/themes/dragonball-super/background.png
+config/includes.chroot/usr/share/sddm/themes/dragonball-super/logo.png
+config/includes.chroot/usr/share/grub/themes/dragonball-super/background.png
+config/includes.chroot/usr/share/pixmaps/dragonball-super/*.png
+config/includes.chroot/etc/calamares/branding/dragonball-super/*.png

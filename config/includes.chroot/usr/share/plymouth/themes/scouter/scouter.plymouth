@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Scouter
+Description=LinuxAbridged scouter power-level boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/scouter
+ScriptFile=/usr/share/plymouth/themes/scouter/scouter.script

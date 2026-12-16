@@ -1,0 +1,6 @@
+# Dragon Ball Super OS - ZRAM swap
+# zstd keeps more data compressed; 50% of RAM is a good default
+# for 8-32 GB machines doing container builds and rendering.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

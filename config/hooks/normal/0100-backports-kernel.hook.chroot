@@ -1,0 +1,59 @@
+#!/bin/sh
+# Dragon Ball Super OS - backports kernel
+# Debian 13 ships 6.12; trixie-backports has a much newer kernel. apt pinning
+# for the kernel meta packages is fragile during a live-build install pass, so
+# this hook installs it explicitly and removes the older image.
+set -eu
+
+echo "== dbs: kernel in image"
+dpkg-query -W -f='${Package} ${Version}\n' 'linux-image-*' 'linux-headers-*' 2>/dev/null | grep -v '^linux-image-amd64 ' || true
+
+NEWEST_BEFORE="$(ls -1 /lib/modules 2>/dev/null | sort -V | tail -1)"
+
+echo "== dbs: installing the trixie-backports kernel"
+if apt-get update && apt-get install -y --no-install-recommends -t trixie-backports \
+        linux-image-amd64 linux-headers-amd64 linux-base; then
+    echo "== dbs: backports kernel installed"
+else
+    echo "WARNING: backports kernel install failed; the stable kernel stays."
+fi
+
+NEWEST="$(ls -1 /lib/modules 2>/dev/null | sort -V | tail -1)"
+echo "== dbs: newest module tree: ${NEWEST} (was ${NEWEST_BEFORE})"
+
+# Keep exactly one kernel: the newest. Old images confuse the ISO boot config.
+for tree in /lib/modules/*; do
+    [ -d "$tree" ] || continue
+    kver="$(basename "$tree")"
+    [ "$kver" = "$NEWEST" ] && continue
+    echo "== dbs: removing old kernel ${kver}"
+    apt-get purge -y "linux-image-${kver}" >/dev/null 2>&1 || true
+done
+
+if [ -n "$NEWEST" ] && [ -x /usr/sbin/update-initramfs ]; then
+    update-initramfs -u -k "$NEWEST" || true
+fi
+
+# Headers for DKMS (NVIDIA, VirtualBox) must match the kernel that ships.
+if [ ! -d "/usr/src/linux-headers-${NEWEST}" ]; then
+    echo "WARNING: no matching headers for ${NEWEST}; DKMS builds will fail."
+else
+    echo "== dbs: matching headers present"
+fi
+
+if [ -e "/boot/vmlinuz-${NEWEST}" ]; then
+    echo "== dbs: kernel image present: /boot/vmlinuz-${NEWEST}"
+else
+    echo "WARNING: /boot/vmlinuz-${NEWEST} is missing."
+fi
+
+# Keep the backports pin for future kernel updates in the installed system.
+install -d /etc/apt/preferences.d
+cat > /etc/apt/preferences.d/dragonball-backports.pref <<'EOF'
+# Dragon Ball Super OS - backports kernel only
+Package: linux-image-amd64 linux-headers-amd64 linux-image-* linux-headers-* linux-base linux-kbuild-*
+Pin: release n=trixie-backports
+Pin-Priority: 600
+EOF
+
+exit 0

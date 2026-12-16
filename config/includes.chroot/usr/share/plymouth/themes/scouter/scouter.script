@@ -1,0 +1,74 @@
+# LinuxAbridged — scouter boot splash
+# Power level counts up with boot progress. At the end: OVER 9000.
+
+Window.SetBackgroundTopColor(0.0, 0.05, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+# Scouter green / gold
+green_r = 0.2; green_g = 1.0; green_b = 0.3;
+gold_r  = 1.0; gold_g  = 0.8; gold_b  = 0.1;
+
+title_image = Image.Text("LINUXABRIDGED", green_r, green_g, green_b);
+title_sprite = Sprite(title_image);
+title_sprite.SetPosition(screen_w / 2 - title_image.GetWidth() / 2,
+                         screen_h * 0.32, 1);
+
+label_image = Image.Text("POWER LEVEL", green_r, green_g, green_b);
+label_sprite = Sprite(label_image);
+label_sprite.SetPosition(screen_w / 2 - label_image.GetWidth() / 2,
+                         screen_h * 0.44, 1);
+
+level_sprite = Sprite();
+level_sprite.SetPosition(screen_w / 2, screen_h * 0.50, 1);
+
+status_sprite = Sprite();
+status_sprite.SetPosition(screen_w / 2, screen_h * 0.62, 1);
+
+fun boot_progress_callback(duration, progress) {
+    if (progress < 0.98) {
+        level = Math.Int(progress * 9000);
+        img = Image.Text("" + level, green_r, green_g, green_b);
+        level_sprite.SetImage(img);
+        level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                                 screen_h * 0.50, 1);
+        if (progress > 0.75) {
+            s = Image.Text("IT'S... IT'S RISING!", green_r, green_g, green_b);
+            status_sprite.SetImage(s);
+            status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
+                                      screen_h * 0.62, 1);
+        }
+    } else {
+        img = Image.Text("IT'S OVER 9000!", gold_r, gold_g, gold_b);
+        level_sprite.SetImage(img);
+        level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                                 screen_h * 0.50, 1);
+        s = Image.Text("WHAT?! THERE'S NO WAY THAT CAN BE RIGHT!",
+                       gold_r, gold_g, gold_b);
+        status_sprite.SetImage(s);
+        status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
+                                  screen_h * 0.62, 1);
+    }
+}
+
+Plymouth.SetBootProgressFunction(boot_progress_callback);
+
+# Password prompt (LUKS) — keep it functional, scouter-styled
+fun display_password_callback(prompt, bullets) {
+    img = Image.Text(prompt + " " + String.Repeat("*", bullets),
+                     green_r, green_g, green_b);
+    status_sprite.SetImage(img);
+    status_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                              screen_h * 0.62, 1);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_message_callback(message) {
+    img = Image.Text(message, green_r, green_g, green_b);
+    status_sprite.SetImage(img);
+    status_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                              screen_h * 0.68, 1);
+}
+Plymouth.SetDisplayMessageFunction(display_message_callback);

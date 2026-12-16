@@ -1,0 +1,14 @@
+[Theme]
+name=breeze-dark
+
+[ContrastEffect]
+enabled=true
+contrast=0.45
+intensity=0.2
+saturation=1.7
+
+[General]
+SplashScreen=org.kde.breeze.desktop
+
+[Wallpapers]
+usersWallpapers=/usr/share/backgrounds/dragonball-super/wallpaper.png

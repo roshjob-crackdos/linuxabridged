@@ -1,0 +1,93 @@
+# Dragon Ball Super OS - live system base
+# Debian 13 Trixie, live-boot, backports kernel, firmware, core tools.
+
+live-boot
+live-config
+live-config-systemd
+live-tools
+
+# Kernel: installed from trixie-backports by
+# config/hooks/normal/0100-backports-kernel.hook.chroot.
+# It is not listed here: apt pins during the install pass pull the
+# backports meta package without its linux-base dependency, and the install
+# pass fails. The hook installs image, headers and linux-base together.
+
+# Firmware and microcode for modern GPUs, Wi-Fi and CPUs
+firmware-linux
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-amd-graphics
+intel-microcode
+amd64-microcode
+
+# Bootloader and ISO tooling (BIOS + UEFI, Calamares target install)
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+grub-pc-bin
+grub-common
+os-prober
+syslinux
+syslinux-common
+isolinux
+mtools
+dosfstools
+squashfs-tools
+xz-utils
+rsync
+cryptsetup
+cryptsetup-initramfs
+
+# Base system
+sudo
+locales
+console-setup
+keyboard-configuration
+ca-certificates
+apt-transport-https
+gnupg
+curl
+wget
+bash-completion
+nano
+less
+man-db
+plocate
+file
+tree
+unzip
+zip
+7zip
+pciutils
+usbutils
+network-manager
+wpasupplicant
+rfkill
+bluez
+pipewire-audio
+pipewire-pulse
+wireplumber
+alsa-utils
+ufw
+gufw
+zram-tools
+btrfs-progs
+snapper
+inotify-tools
+flatpak
+apparmor
+fwupd
+cups
+cups-pk-helper
+system-config-printer
+xdg-utils
+xdg-user-dirs
+
+# Fonts used by the theme, terminals and UI
+fonts-dejavu
+fonts-noto-core
+fonts-noto-color-emoji
+fonts-firacode
+fonts-jetbrains-mono

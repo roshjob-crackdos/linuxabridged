@@ -1,0 +1,86 @@
+#!/bin/sh
+# Dragon Ball Super OS - desktop and live session defaults.
+set -u
+
+echo "== dbs: desktop defaults"
+
+# --- systemd units that must run at first boot ----------------------------
+for unit in NetworkManager.service sddm.service bluetooth.service \
+            ufw.service zramswap.service fstrim.timer \
+            docker.service podman.socket; do
+    systemctl enable "$unit" >/dev/null 2>&1 || echo "note: could not enable $unit"
+done
+systemctl set-default graphical.target >/dev/null 2>&1 || true
+
+# zram-tools ships its own service; make sure it exists and is enabled.
+if [ -f /lib/systemd/system/zramswap.service ]; then
+    systemctl enable zramswap.service >/dev/null 2>&1 || true
+fi
+
+# --- UFW ------------------------------------------------------------------
+if command -v ufw >/dev/null 2>&1; then
+    ufw --force reset >/dev/null 2>&1 || true
+    ufw default deny incoming  >/dev/null 2>&1 || true
+    ufw default allow outgoing >/dev/null 2>&1 || true
+    ufw allow 1714:1764/tcp comment 'KDE Connect' >/dev/null 2>&1 || true
+    ufw allow 1714:1764/udp comment 'KDE Connect' >/dev/null 2>&1 || true
+    ufw allow 5353/udp comment 'mDNS discovery'   >/dev/null 2>&1 || true
+    ufw allow 1900/udp comment 'DLNA discovery'   >/dev/null 2>&1 || true
+    # Enabling inside a chroot only records ENABLED=yes; the rules are applied
+    # at first boot when the kernel is present.
+    ufw --force enable >/dev/null 2>&1 || true
+fi
+
+# --- Flatpak --------------------------------------------------------------
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --system --if-not-exists flathub \
+        https://flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 || \
+        echo "note: Flathub remote will be added at first login"
+fi
+
+# --- Containers -----------------------------------------------------------
+# Rootless Podman needs the subuid/subgid ranges for the live user.
+if [ -f /etc/subuid ] && ! grep -q '^live:' /etc/subuid; then
+    usermod --add-subuids 100000-165535 --add-subgids 100000-165535 root \
+        >/dev/null 2>&1 || true
+fi
+install -d -m 0750 /etc/containers
+[ -f /etc/containers/policy.json ] || \
+    printf '{"default":[{"type":"insecureAcceptAnything"}]}\n' > /etc/containers/policy.json
+
+# --- Shell ----------------------------------------------------------------
+# New accounts get Fish. Calamares also sets this in dbs-postinstall.
+if [ -f /etc/default/useradd ]; then
+    if grep -q '^SHELL=' /etc/default/useradd; then
+        sed -i 's|^SHELL=.*|SHELL=/usr/bin/fish|' /etc/default/useradd
+    else
+        printf 'SHELL=/usr/bin/fish\n' >> /etc/default/useradd
+    fi
+fi
+
+# --- Snapper on the live system ------------------------------------------
+# The live media itself is not snapshotted; the timers stay off until the
+# installed system configures them. Keep them disabled here.
+systemctl disable snapper-timeline.timer snapper-cleanup.timer \
+    grub-btrfsd.service >/dev/null 2>&1 || true
+
+# --- Misc -----------------------------------------------------------------
+# Loky: allow KDE Connect and container traffic through the firewall at boot.
+systemctl enable ufw.service >/dev/null 2>&1 || true
+
+# Baloo indexing limit: keep the DB small on the live media.
+install -d /etc/xdg
+cat > /etc/xdg/baloofilerc <<'EOF'
+[Basic Settings]
+Indexing-Enabled=false
+EOF
+
+# Live session: no screen locking, no idle logout.
+cat > /etc/xdg/kscreenlockerrc <<'EOF'
+[Daemon]
+Autolock=false
+Timeout=0
+LockOnResume=false
+EOF
+
+exit 0

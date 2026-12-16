@@ -1,0 +1,51 @@
+# Dragon Ball Super OS - creative production
+blender
+krita
+gimp
+inkscape
+kdenlive
+obs-studio
+audacity
+ffmpeg
+imagemagick
+
+# Easy tools for new users (simple window, buttons and menus)
+# Paint and drawing
+kolourpaint
+drawing
+mypaint
+
+# Photos
+# (gwenview is in 02-desktop)
+digikam
+gthumb
+darktable
+
+# Vector, print, diagrams and fonts
+scribus
+dia
+fontforge
+birdfont
+
+# 2D animation
+pencil2d
+
+# Music
+lmms
+musescore3
+mixxx
+hydrogen
+
+# Video and screen record
+shotcut
+handbrake
+gaupol
+vokoscreen-ng
+
+# Full multimedia codecs (GStreamer, ffmpeg extras)
+libavcodec-extra
+gstreamer1.0-libav
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-ugly
+gstreamer1.0-plugins-good
+gstreamer1.0-pulseaudio
