@@ -28,13 +28,13 @@ status_sprite = Sprite();
 status_sprite.SetPosition(screen_w / 2, screen_h * 0.62, 1);
 
 fun boot_progress_callback(duration, progress) {
-    if (progress < 0.98) {
-        level = Math.Int(progress * 9000);
+    if (progress < 0.85) {
+        level = Math.Int(progress * 9000 / 0.85);
         img = Image.Text("" + level, green_r, green_g, green_b);
         level_sprite.SetImage(img);
         level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
                                  screen_h * 0.50, 1);
-        if (progress > 0.75) {
+        if (progress > 0.55) {
             s = Image.Text("IT'S... IT'S RISING!", green_r, green_g, green_b);
             status_sprite.SetImage(s);
             status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
