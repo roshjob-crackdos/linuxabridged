@@ -9,6 +9,28 @@ electric blue `#29B6F6` and Dragon Ball orange `#FF8F00`.
 Everything here is build configuration. The ISO itself is produced by
 `build.sh` on a Debian/Ubuntu host with root access.
 
+## Verified state (build12)
+
+Build12 was installed fresh in QEMU with UEFI and checked after the install:
+
+* The GRUB menu shows the dark theme, the orange selected entry and the
+  `Btrfs snapshots - rollback` submenu.
+* `snapper --no-dbus -c root list` shows the `post-install baseline` snapshot.
+* SDDM uses only `/etc/sddm.conf.d/99-dragonball-super.conf` with
+  `Current=dragonball-super`; the live autologin and live SDDM state are gone.
+* Fish 4.0.2 is the login shell, and `fastfetch` shows
+  `Dragon Ball Super OS`.
+* UFW is active, allows KDE Connect and mDNS, and denies port 22.
+  `ssh.service` and `ssh.socket` are inactive.
+* Services are enabled: `ufw`, `docker`, `podman.socket`,
+  `snapper-timeline.timer`, `snapper-cleanup.timer` and `grub-btrfsd`.
+* `/usr/local/bin/vegeta` and the Krillin sprite are present.
+
+The build12 ISO is `live-image-amd64.hybrid.iso`, sha256
+`66b6ac4b1226ccca027eb5824df8c162aaaea47d1e5e2d0502df8d0a815ac7d5`.
+`./build.sh --check` passes with 238 checks passed, 0 failed and 7 warnings.
+The warnings are Calamares modules that use package default configs.
+
 ## Build
 
 ```sh
@@ -20,12 +42,15 @@ sudo apt install live-build debootstrap xorriso squashfs-tools mtools dosfstools
 # static checks (no root, no chroot)
 ./build.sh --check
 
-# full build: needs root and about 20 GB free, takes 30-60 minutes
+# full build: needs root and about 20 GB free, takes about 35-45 minutes
 sudo ./build.sh
 ```
 
 The ISO lands in the project root as `live-image-amd64.hybrid.iso` with a
-`.sha256` file. Write it to a USB stick:
+`.sha256` file. The build12 ISO is 4,236,345,344 bytes (about 4.24 GB), and its
+squashfs image is 4,101,738,496 bytes. That is larger than the 4 GiB FAT32
+file limit, so do not copy the ISO to a FAT32 drive. Write it to a USB stick
+with `dd`, or use a drive with ext4, exFAT or NTFS:
 
 ```sh
 sudo dd if=live-image-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync
@@ -66,9 +91,14 @@ our own branding, sequence and module configs:
 * `shellprocess@dbs-snapper` - snapper + grub-btrfs setup in the target.
 * `shellprocess@dbs-drivers` - GPU detection with `lspci`, installs the
   NVIDIA, AMD or Intel stack; falls back to Mesa when offline.
-* `shellprocess@dbs-postinstall` - removes the live user and live autologin,
-  sets Fish as login shell, adds the docker group, enables services, applies
-  the UFW profile, cleans caches.
+* `shellprocess@dbs-postinstall` - removes the live user, live autologin and
+  live SDDM state, keeps the dark SDDM theme, sets Fish as login shell, adds
+  the docker group, enables services, turns SSH off, applies the UFW profile,
+  cleans caches and regenerates the GRUB menu.
+
+Calamares 3.3 requires each `shellprocess@name` job in the `instances:` block
+of `settings.conf`. Without that block, Calamares skips the job and gives no
+error.
 
 ### Desktop
 
@@ -85,7 +115,15 @@ our own branding, sequence and module configs:
   system highlights stay electric blue.
 * KWin blur and transparency, Breeze decorations, four named virtual desktops
   (Development, Creative, Daily, Containers).
-* Custom GRUB theme with generated PF2 fonts and an SDDM QML theme.
+* Custom dark GRUB theme with generated PF2 fonts and orange selected entry.
+  The build copies the real theme files to `/boot/grub/themes/dragonball-super`,
+  because GRUB cannot follow a symlink on Btrfs subvolumes.
+* Dark SDDM QML theme `dragonball-super` (Qt 6), selected by
+  `/etc/sddm.conf.d/99-dragonball-super.conf`.
+* Plymouth `scouter` boot splash.
+* `vegeta` power-level counter with a 6-frame Krillin explosion sprite. The
+  animation is skipped when stderr is not a TTY, when `NO_COLOR` is set, or
+  when `VEGETA_NO_SPRITE=1`.
 * Konsole profile and Kitty config, Fish shell, Starship prompt with cyan and
   orange segments, fastfetch with a seven-star Dragon Ball ASCII logo.
 
@@ -102,8 +140,12 @@ our own branding, sequence and module configs:
 
 ### Security and performance
 
-* UFW enabled with `deny incoming`, `allow outgoing`, KDE Connect, mDNS and
-  DLNA rules; `ufw` and `gufw` installed, application profile in
+* SSH server off by default: no SSH server package is in the image,
+  `ssh.service` and `ssh.socket` are disabled and masked, host keys are absent,
+  and UFW denies `22/tcp`. The SSH client stays for Git, sshfs and KDE Connect.
+* UFW enabled with `deny incoming`, `allow outgoing`, KDE Connect (1714:1764
+  tcp/udp) and mDNS (5353/udp) rules, and `deny 22/tcp`;
+  `ufw` and `gufw` installed, application profile in
   `etc/ufw/applications.d/dragonball-super`.
 * ZRAM swap (`zram-tools`, zstd, 50% of RAM, priority 100).
 * `sysctl` tuning: `fs.inotify.max_user_watches=524288`,
@@ -120,7 +162,7 @@ our own branding, sequence and module configs:
 ## After install
 
 ```sh
-# snapshots
+# snapshots: the install creates a "post-install baseline" snapshot
 sudo snapper -c root list
 sudo snapper -c root create -d "before big change"
 # roll back: reboot, pick "Btrfs snapshots - rollback" in GRUB
@@ -148,20 +190,34 @@ scripts/lb                   launcher for the vendored live-build
 scripts/make-assets.sh       generates theme PNGs from assets/
 scripts/verify.sh            static checks (shell, YAML, JSON, INI, packages, assets)
 config/archives/             trixie-backports repo and kernel pin
-config/package-lists/        package selection (base, desktop, dev, creative, daily, containers, installer)
-config/hooks/normal/         chroot hooks: kernel check, third-party, papirus orange, fonts, defaults, cleanup
+config/package-lists/        package selection (base, desktop, dev, creative, daily, containers, installer, Plymouth)
+config/hooks/normal/         chroot hooks: kernel pin, third-party, papirus orange, SSH off, fonts, Plymouth, defaults, cleanup
 config/hooks/live/           binary hook: theme the ISO boot menu
 config/includes.chroot/      the live system overlay (themes, configs, Calamares, scripts)
-assets/                      source art for wallpaper, SDDM and GRUB backgrounds
+assets/                      source art for wallpaper, SDDM and GRUB backgrounds, Krillin sprite
 ```
 
 ## Known limits
 
 * The ISO is built on the host with root; this repository does not ship a
-  prebuilt image.
+  prebuilt image. A full rebuild takes about 35-45 minutes because `build.sh`
+  hashes the inputs and does a clean rebuild after any config change.
+* The build12 ISO is about 4.24 GB, which is larger than the 4 GiB FAT32 file
+  limit. Write it with `dd`; do not store it on FAT32.
 * `grub-btrfs`, `papirus-folders` and VS Code are not Debian packages; the
-  build fetches them from upstream. Offline builds skip them with a warning.
+  build fetches them from upstream without pinned versions. Offline builds
+  skip them with a warning.
+* If the target has no network during install, `dbs-driver-detect` only logs
+  the `apt install` command in `/var/log/dragonball-drivers.log`. It does not
+  retry the install later.
+* Fresh-install testing was done only in QEMU with UEFI. BIOS boot, LUKS2
+  installs, Secure Boot and real NVIDIA/AMD hardware were not tested yet.
+* The GRUB theme was checked on the installed system in QEMU UEFI. The SDDM
+  theme is the selected greeter theme on the installed system, but its look
+  was not checked in detail on the display.
+* The Plymouth `scouter` splash files and hook are in the image and set as the
+  default theme. The splash animation was not checked on the display.
 * The Plasma panel layout comes from the global theme's `layout.js`. If a
   profile already had a Plasma config, the layout is not reapplied.
-* The SDDM theme and the GRUB theme are plain QML/theme files and were not
-  opened on a running display during development.
+* The live boot command line hardcodes `locales=en_US.UTF-8` and
+  `keyboard-layouts=us`.

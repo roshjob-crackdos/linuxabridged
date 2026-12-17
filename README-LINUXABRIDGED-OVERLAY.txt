@@ -9,11 +9,14 @@ except files with these exact new names:
   config/hooks/normal/0905-scouter-plymouth.hook.chroot
   config/package-lists/08-linuxabridged.list.chroot   (plymouth + plymouth-themes)
 
-Why the package list matters: plymouth is NOT in your current package
-lists (checked config.zip + build.log), so copying the theme + hook
-alone would boot with no splash at all. This adds it as its own list
-file so your existing lists stay untouched.
+Why the package list matters: plymouth must be in a package list,
+or the image boots with no splash at all. This overlay adds it as its
+own list file, 08-linuxabridged.list.chroot, so existing lists stay
+untouched. The package list, theme and hook are in the build12 tree.
 
-Then rebuild. Boot should count the power level up to OVER 9000
-(quiet splash is already in your bootappend). Untested on hardware —
-first boot is the proof. If text sizing looks off, we tune the script.
+Then rebuild with sudo ./build.sh. build.sh hashes the config inputs,
+so this edit forces a clean rebuild (about 35-45 minutes). Boot should
+count the power level up to OVER 9000 (quiet splash is in the
+bootappend). The build12 fresh install was checked in QEMU UEFI for the
+installed system, but the splash animation itself was not checked on
+the display. If text sizing looks off, tune scouter.script.

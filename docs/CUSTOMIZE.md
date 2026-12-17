@@ -1,4 +1,4 @@
-# Customizing Dragon Ball Super OS
+# Customizing LinuxAbridged (Dragon Ball Super OS)
 
 ## Change the palette
 
@@ -42,9 +42,12 @@ Edit the matching file in `config/package-lists/`:
 | `05-daily.list.chroot` | LibreOffice, Firefox, Thunderbird, VLC, GParted |
 | `06-containers.list.chroot` | Flatpak, Podman, Docker, Distrobox |
 | `07-installer.list.chroot` | Calamares, partition tools, GPU stack |
+| `08-linuxabridged.list.chroot` | Plymouth splash (`plymouth`, `plymouth-themes`) |
+| `live.list.chroot` | live-boot and live-config packages |
 
 `./build.sh --check` verifies every name against the Debian 13 archive before
-you spend an hour on a build.
+you spend an hour on a build. `build.sh` also hashes the build inputs. Any
+config edit causes a clean rebuild, which takes about 35-45 minutes.
 
 ## Change the installer
 
@@ -53,7 +56,8 @@ Calamares config lives in `config/includes.chroot/etc/calamares/`:
 * `settings.conf` - the install sequence. The three custom jobs run at fixed
   points: `shellprocess@dbs-snapper` after `services-systemd`,
   `shellprocess@dbs-drivers` after `packages`, `shellprocess@dbs-postinstall`
-  right before `umount`.
+  right before `umount`. Calamares 3.3 needs each `shellprocess@name` entry in
+  the `instances:` block. Without it, Calamares skips the job without an error.
 * `modules/partition.conf` - default filesystem, LUKS, swap choices.
 * `modules/mount.conf` - Btrfs subvolumes and mount options.
 * `modules/shellprocess@*.conf` - which script each job runs.
@@ -65,13 +69,37 @@ Branding (title, images, slideshow, colours) is in
 ## Change the boot menu
 
 * GRUB theme: `config/includes.chroot/usr/share/grub/themes/dragonball-super/`
-  (`theme.txt` and `background.png`).
+  (`theme.txt` and `background.png`). The selected entry uses `#FF8F00`.
 * Fonts are generated from DejaVu with `grub-mkfont` by
-  `config/hooks/normal/0300-theme-fonts.hook.chroot`. If you rename a font file,
-  update `theme.txt` and both GRUB script files
+  `config/hooks/normal/0300-theme-fonts.hook.chroot`. The same hook copies the
+  real theme files to `/boot/grub/themes/dragonball-super` for the installed
+  system. Use real files, not a symlink: GRUB cannot follow a symlink on a
+  Btrfs subvolume.
+* If you rename a font file, update `theme.txt` and both GRUB script files
   (`etc/grub.d/05_dragonball_super` and
   `config/hooks/live/0100-grub-theme.hook.binary`).
+* The live ISO boot menu is themed by `config/hooks/live/0100-grub-theme.hook.binary`,
+  which copies the theme into the ISO tree and patches `grub.cfg`.
 * Timeout and kernel parameters: `etc/default/grub`.
+* Snapshot rollback menu: `etc/default/grub-btrfs/config` sets
+  `GRUB_BTRFS_SUBMENUNAME="Btrfs snapshots - rollback"`.
+  `config/hooks/normal/0150-thirdparty.hook.chroot` saves and restores this
+  file around upstream `grub-btrfs` install, because upstream overwrites it.
+
+## Change the login screen, splash and counter
+
+* SDDM theme: `config/includes.chroot/usr/share/sddm/themes/dragonball-super/`
+  (`Main.qml`, `theme.conf`, `metadata.desktop`).
+  `metadata.desktop` must keep `QtVersion=6` for Debian 13's Qt 6 greeter.
+* SDDM selection: `config/includes.chroot/etc/sddm.conf.d/99-dragonball-super.conf`
+  sets `Current=dragonball-super` and an empty `InputMethod=`. The empty value
+  turns off the on-screen keyboard that can cover the password field.
+* Plymouth theme: `config/includes.chroot/usr/share/plymouth/themes/scouter/`.
+  `config/hooks/normal/0905-scouter-plymouth.hook.chroot` sets it as the default
+  theme and rebuilds the initramfs.
+* `vegeta` counter: `config/includes.chroot/usr/local/bin/vegeta`. The Krillin
+  sprite sheet is `config/includes.chroot/usr/local/share/vegeta/krillin-sprite.png`.
+  Set `NO_COLOR=1` or `VEGETA_NO_SPRITE=1` to turn off the sprite.
 
 ## Change the desktop layout
 
@@ -88,3 +116,6 @@ sh scripts/make-assets.sh      # wallpaper, SDDM/GRUB backgrounds, logo, banner
 ```
 
 The source art is in `assets/`. The script needs ImageMagick.
+
+After changes, run `./build.sh --check` for the static checks. A full rebuild
+with `sudo ./build.sh` is needed before the ISO changes.
