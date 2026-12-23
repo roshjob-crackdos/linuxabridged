@@ -1,5 +1,5 @@
 # LinuxAbridged — scouter boot splash
-# Power level counts up with boot progress. At the end: OVER 9000.
+# Power level counts up on its own and ends at OVER 9000.
 
 Window.SetBackgroundTopColor(0.0, 0.05, 0.0);
 Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
@@ -10,6 +10,14 @@ screen_h = Window.GetHeight();
 # Scouter green / gold
 green_r = 0.2; green_g = 1.0; green_b = 0.3;
 gold_r  = 1.0; gold_g  = 0.8; gold_b  = 0.1;
+
+state.level = 0;
+state.over = 0;
+state.over_shown = 0;
+state.rising = 0;
+state.tick = 0;
+
+blank_image = Image.Text(" ");
 
 title_image = Image.Text("LINUXABRIDGED", green_r, green_g, green_b);
 title_sprite = Sprite(title_image);
@@ -27,48 +35,85 @@ level_sprite.SetPosition(screen_w / 2, screen_h * 0.50, 1);
 status_sprite = Sprite();
 status_sprite.SetPosition(screen_w / 2, screen_h * 0.62, 1);
 
-fun boot_progress_callback(duration, progress) {
-    if (progress < 0.85) {
-        level = Math.Int(progress * 9000 / 0.85);
-        img = Image.Text("" + level, green_r, green_g, green_b);
-        level_sprite.SetImage(img);
-        level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
-                                 screen_h * 0.50, 1);
-        if (progress > 0.55) {
-            s = Image.Text("IT'S... IT'S RISING!", green_r, green_g, green_b);
-            status_sprite.SetImage(s);
-            status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
-                                      screen_h * 0.62, 1);
+prompt_sprite = Sprite();
+prompt_sprite.SetPosition(screen_w / 2, screen_h * 0.72, 2);
+
+fun redraw_level() {
+    img = Image.Text("" + state.level, green_r, green_g, green_b);
+    level_sprite.SetImage(img);
+    level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                             screen_h * 0.50, 1);
+}
+
+fun show_over_9000() {
+    img = Image.Text("IT'S OVER 9000!", gold_r, gold_g, gold_b);
+    level_sprite.SetImage(img);
+    level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                             screen_h * 0.50, 1);
+    s = Image.Text("WHAT?! THERE'S NO WAY THAT CAN BE RIGHT!",
+                   gold_r, gold_g, gold_b);
+    status_sprite.SetImage(s);
+    status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
+                              screen_h * 0.62, 1);
+}
+
+# Runs every frame (about 50 per second). The counter does not wait for
+# boot progress, which can stall at a low value before Plymouth exits.
+fun refresh_callback() {
+    if (state.over == 0) {
+        state.level = state.level + 40;
+        if (state.level >= 9000) {
+            state.level = 9000;
+            state.over = 1;
+        }
+    }
+    if (state.over == 1) {
+        if (state.over_shown == 0) {
+            show_over_9000();
+            state.over_shown = 1;
         }
     } else {
-        img = Image.Text("IT'S OVER 9000!", gold_r, gold_g, gold_b);
-        level_sprite.SetImage(img);
-        level_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
-                                 screen_h * 0.50, 1);
-        s = Image.Text("WHAT?! THERE'S NO WAY THAT CAN BE RIGHT!",
-                       gold_r, gold_g, gold_b);
-        status_sprite.SetImage(s);
-        status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
-                                  screen_h * 0.62, 1);
+        state.tick = 1 - state.tick;
+        if (state.tick == 0) {
+            redraw_level();
+            if (state.level > 5000 && state.rising == 0) {
+                s = Image.Text("IT'S... IT'S RISING!",
+                               green_r, green_g, green_b);
+                status_sprite.SetImage(s);
+                status_sprite.SetPosition(screen_w / 2 - s.GetWidth() / 2,
+                                          screen_h * 0.62, 1);
+                state.rising = 1;
+            }
+        }
     }
 }
 
-Plymouth.SetBootProgressFunction(boot_progress_callback);
+Plymouth.SetRefreshFunction(refresh_callback);
 
-# Password prompt (LUKS) — keep it functional, scouter-styled
+# Password prompt (LUKS) and boot messages — kept separate from the counter.
 fun display_password_callback(prompt, bullets) {
     img = Image.Text(prompt + " " + String.Repeat("*", bullets),
                      green_r, green_g, green_b);
-    status_sprite.SetImage(img);
-    status_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
-                              screen_h * 0.62, 1);
+    prompt_sprite.SetImage(img);
+    prompt_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                              screen_h * 0.72, 2);
 }
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
 
 fun display_message_callback(message) {
     img = Image.Text(message, green_r, green_g, green_b);
-    status_sprite.SetImage(img);
-    status_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
-                              screen_h * 0.68, 1);
+    prompt_sprite.SetImage(img);
+    prompt_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
+                              screen_h * 0.78, 2);
 }
 Plymouth.SetDisplayMessageFunction(display_message_callback);
+
+fun hide_message_callback() {
+    prompt_sprite.SetImage(blank_image);
+}
+Plymouth.SetHideMessageFunction(hide_message_callback);
+
+fun display_normal_callback() {
+    prompt_sprite.SetImage(blank_image);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);

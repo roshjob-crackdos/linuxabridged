@@ -266,7 +266,7 @@ Rectangle {
         target: sddm
         function onLoginFailed() {
             root.busy = false
-            errorLabel.text = "Login failed. Check your password."
+            errorLabel.text = "Login failed. Check your password. Your power level is too low."
             passField.text = ""
             passField.forceActiveFocus()
         }
