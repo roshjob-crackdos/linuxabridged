@@ -91,12 +91,29 @@ Branding (title, images, slideshow, colours) is in
 * SDDM theme: `config/includes.chroot/usr/share/sddm/themes/dragonball-super/`
   (`Main.qml`, `theme.conf`, `metadata.desktop`).
   `metadata.desktop` must keep `QtVersion=6` for Debian 13's Qt 6 greeter.
+  The wrong-password message is in `Main.qml`, inside `onLoginFailed`
+  ("Login failed. Check your password. Your power level is too low.").
+  Build14 showed this message in the live greeter after the autologin file
+  was removed and a wrong password was typed. Build15 keeps the same theme
+  and message.
 * SDDM selection: `config/includes.chroot/etc/sddm.conf.d/99-dragonball-super.conf`
   sets `Current=dragonball-super` and an empty `InputMethod=`. The empty value
   turns off the on-screen keyboard that can cover the password field.
 * Plymouth theme: `config/includes.chroot/usr/share/plymouth/themes/scouter/`.
   `config/hooks/normal/0905-scouter-plymouth.hook.chroot` sets it as the default
   theme and rebuilds the initramfs.
+  `scouter.script` uses `Plymouth.SetRefreshFunction` for the power-level
+  counter (about +40 every frame, 50 frames per second). It reaches 9000 on
+  its own in about 7 seconds and then holds the gold text. The LUKS password
+  prompt and boot messages use a separate `prompt_sprite`. Build15 showed the
+  full counter and the gold `IT'S OVER 9000!` hold in a QEMU UEFI live boot;
+  build14 showed the same in QEMU UEFI and BIOS live boots.
+  The password prompt builds its stars with a small loop. Plymouth 24.004
+  has no `String.Repeat`, and `bullets` can be NULL on the first call.
+  Build15 ships this fix: a QEMU live boot with a LUKS2 disk showed
+  `Please unlock disk testluks` with stars counting up (4, then 2 after two
+  Backspaces, then 8) and `cryptsetup: testluks: set up successfully`.
+  Build14 showed `#NULL` there and no stars.
 * `vegeta` counter: `config/includes.chroot/usr/local/bin/vegeta`. The Krillin
   sprite sheet is `config/includes.chroot/usr/local/share/vegeta/krillin-sprite.png`.
   Set `NO_COLOR=1` or `VEGETA_NO_SPRITE=1` to turn off the sprite.

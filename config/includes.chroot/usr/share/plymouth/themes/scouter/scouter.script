@@ -92,8 +92,17 @@ Plymouth.SetRefreshFunction(refresh_callback);
 
 # Password prompt (LUKS) and boot messages — kept separate from the counter.
 fun display_password_callback(prompt, bullets) {
-    img = Image.Text(prompt + " " + String.Repeat("*", bullets),
-                     green_r, green_g, green_b);
+    # Build the stars by hand. Plymouth 24.004 has no String.Repeat, and
+    # bullets can be NULL, so do not call it with a missing count.
+    text = prompt;
+    if (bullets) {
+        stars = "";
+        for (i = 0; i < bullets; i++) {
+            stars = stars + "*";
+        }
+        text = prompt + " " + stars;
+    }
+    img = Image.Text(text, green_r, green_g, green_b);
     prompt_sprite.SetImage(img);
     prompt_sprite.SetPosition(screen_w / 2 - img.GetWidth() / 2,
                               screen_h * 0.72, 2);

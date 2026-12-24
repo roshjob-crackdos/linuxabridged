@@ -9,9 +9,36 @@ electric blue `#29B6F6` and Dragon Ball orange `#FF8F00`.
 Everything here is build configuration. The ISO itself is produced by
 `build.sh` on a Debian/Ubuntu host with root access.
 
-## Verified state (build12)
+## Verified state (build15)
 
-Build12 was installed fresh in QEMU with UEFI and checked after the install:
+Build15 was booted live in QEMU with UEFI. The scouter splash counts the
+power level up to gold `IT'S OVER 9000!` with
+`WHAT?! THERE'S NO WAY THAT CAN BE RIGHT!` and holds it, then the live
+Plasma desktop starts with the Welcome Center and the Install Debian icon.
+Build15 ships the backports kernel `7.3.4+deb13-amd64`.
+
+The scouter LUKS password prompt was checked with a QEMU live boot of
+build15 and a LUKS2 disk (`cryptopts=` on the kernel command line): the
+prompt shows in the scouter theme below the held gold text, the stars count
+(4 stars, two Backspaces, then 8 stars), and the right password unlocks the
+disk and shows `cryptsetup: testluks: set up successfully`. Build14 showed
+`#NULL` instead of stars because Plymouth 24.004 has no `String.Repeat`;
+the star loop in `scouter.script` fixes this.
+
+The SDDM greeter `dragonball-super` was checked in the live session on
+build14: the live autologin file was removed, SDDM was restarted, and the
+greeter showed the clock, date, emblem, username/password fields and the
+orange Sign in button. A wrong password for user `live` gave the real
+failed-login state:
+`Login failed. Check your password. Your power level is too low.` and the
+password field cleared. Build15 keeps the same greeter theme and message.
+
+BIOS boot was checked in QEMU with SeaBIOS on build14. It uses the standard
+isolinux menu (not the dark GRUB theme), then the scouter splash counts to
+gold `IT'S OVER 9000!` and the live Plasma desktop starts.
+
+Build12 was installed fresh in QEMU with UEFI and checked after the install
+(these checks still match the current tree):
 
 * The GRUB menu shows the dark theme, the orange selected entry and the
   `Btrfs snapshots - rollback` submenu.
@@ -26,8 +53,8 @@ Build12 was installed fresh in QEMU with UEFI and checked after the install:
   `snapper-timeline.timer`, `snapper-cleanup.timer` and `grub-btrfsd`.
 * `/usr/local/bin/vegeta` and the Krillin sprite are present.
 
-The build12 ISO is `live-image-amd64.hybrid.iso`, sha256
-`66b6ac4b1226ccca027eb5824df8c162aaaea47d1e5e2d0502df8d0a815ac7d5`.
+The build15 ISO is `live-image-amd64.hybrid.iso`, sha256
+`bec5b87a970d7a11e519d20eb4b8cfc4403bacdb7effc92a5bd2987c0408935d`.
 `./build.sh --check` passes with 238 checks passed, 0 failed and 7 warnings.
 The warnings are Calamares modules that use package default configs.
 
@@ -47,10 +74,10 @@ sudo ./build.sh
 ```
 
 The ISO lands in the project root as `live-image-amd64.hybrid.iso` with a
-`.sha256` file. The build12 ISO is 4,236,345,344 bytes (about 4.24 GB), and its
-squashfs image is 4,101,738,496 bytes. That is larger than the 4 GiB FAT32
-file limit, so do not copy the ISO to a FAT32 drive. Write it to a USB stick
-with `dd`, or use a drive with ext4, exFAT or NTFS:
+`.sha256` file. The build15 ISO is 4,236,345,344 bytes (about 4.24 GB). That
+is larger than the 4 GiB FAT32 file limit, so do not copy the ISO to a FAT32
+drive. Write it to a USB stick with `dd`, or use a drive with ext4, exFAT or
+NTFS:
 
 ```sh
 sudo dd if=live-image-amd64.hybrid.iso of=/dev/sdX bs=4M status=progress oflag=sync
@@ -74,7 +101,7 @@ are not changed.
 | Filesystem | Btrfs with `@`, `@home`, `@log`, `@cache`, `@tmp` subvolumes and `compress=zstd:3` |
 | Snapshots | snapper timelines on `/` and `/home`, `grub-btrfs` entries in the GRUB boot menu |
 | Encryption | LUKS2 full-disk encryption offered in Calamares partitioning |
-| Boot | GRUB for BIOS and UEFI (shim signed), isolinux/syslinux fallback |
+| Boot | GRUB for UEFI (shim signed); isolinux/syslinux for BIOS |
 
 Subvolumes are created by Calamares' mount module (`modules/mount.conf`), so
 they exist before the squashfs is unpacked. `dbs-snapper-setup` then creates
@@ -120,7 +147,8 @@ error.
   because GRUB cannot follow a symlink on Btrfs subvolumes.
 * Dark SDDM QML theme `dragonball-super` (Qt 6), selected by
   `/etc/sddm.conf.d/99-dragonball-super.conf`.
-* Plymouth `scouter` boot splash.
+* Plymouth `scouter` boot splash. The power-level counter runs on Plymouth's
+  refresh callback, so it reaches 9000 even when boot progress stalls.
 * `vegeta` power-level counter with a 6-frame Krillin explosion sprite. The
   animation is skipped when stderr is not a TTY, when `NO_COLOR` is set, or
   when `VEGETA_NO_SPRITE=1`.
@@ -202,21 +230,24 @@ assets/                      source art for wallpaper, SDDM and GRUB backgrounds
 * The ISO is built on the host with root; this repository does not ship a
   prebuilt image. A full rebuild takes about 35-45 minutes because `build.sh`
   hashes the inputs and does a clean rebuild after any config change.
-* The build12 ISO is about 4.24 GB, which is larger than the 4 GiB FAT32 file
-  limit. Write it with `dd`; do not store it on FAT32.
+* The build15 ISO is about 4.24 GB, which is larger than the 4 GiB FAT32
+  file limit. Write it with `dd`; do not store it on FAT32.
 * `grub-btrfs`, `papirus-folders` and VS Code are not Debian packages; the
   build fetches them from upstream without pinned versions. Offline builds
   skip them with a warning.
 * If the target has no network during install, `dbs-driver-detect` only logs
   the `apt install` command in `/var/log/dragonball-drivers.log`. It does not
   retry the install later.
-* Fresh-install testing was done only in QEMU with UEFI. BIOS boot, LUKS2
-  installs, Secure Boot and real NVIDIA/AMD hardware were not tested yet.
+* Fresh-install testing was done only in QEMU with UEFI. A full LUKS2
+  install, Secure Boot and real NVIDIA/AMD hardware were not tested yet.
+  BIOS boot was checked in QEMU with SeaBIOS for the live ISO only; it uses
+  the standard isolinux menu, not the dark GRUB theme.
 * The GRUB theme was checked on the installed system in QEMU UEFI. The SDDM
-  theme is the selected greeter theme on the installed system, but its look
-  was not checked in detail on the display.
-* The Plymouth `scouter` splash files and hook are in the image and set as the
-  default theme. The splash animation was not checked on the display.
+  theme and the wrong-password message were checked in the live greeter
+  (autologin removed, real failed PAM login), not on an installed system.
+* The Plymouth `scouter` splash was checked in QEMU UEFI and BIOS live boots
+  and with a LUKS2 disk unlock. Build15 shows the prompt, the star counter
+  and the unlock message. The BIOS and SDDM checks were done on build14.
 * The Plasma panel layout comes from the global theme's `layout.js`. If a
   profile already had a Plasma config, the layout is not reapplied.
 * The live boot command line hardcodes `locales=en_US.UTF-8` and

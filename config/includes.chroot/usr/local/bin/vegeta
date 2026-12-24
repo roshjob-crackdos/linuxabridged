@@ -5,7 +5,7 @@ Working name only: rename the file and every line still works.
 APT does all real work underneath, exactly like merlin. Stdlib only.
 Guardrails inherited from merlin: --bulma/--raw hands straight to apt,
 real errors pass through verbatim, apt's exit code is preserved.
-Prototype only — not installed system-wide, not grafted into any ISO yet.
+Shipped in the LinuxAbridged image at /usr/local/bin/vegeta.
 """
 import os
 import random
