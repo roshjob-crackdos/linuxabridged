@@ -33,11 +33,15 @@ if [ -e "${prefix}/themes/dragonball-super/theme.txt" ]; then
     insmod all_video
     insmod gfxterm
     set gfxmode=1920x1080,1600x900,auto
-    terminal_output gfxterm
+    # Start gfxterm only after the theme fonts load. If loadfont runs after
+    # terminal_output gfxterm, the menu editor (e) and command line (c)
+    # open but draw no text (black screen).
+    terminal_output console
     loadfont "${prefix}/themes/dragonball-super/DejaVuSans-16.pf2"
     loadfont "${prefix}/themes/dragonball-super/DejaVuSans-12.pf2"
     loadfont "${prefix}/themes/dragonball-super/DejaVuSans-11.pf2"
     loadfont "${prefix}/themes/dragonball-super/DejaVuSansBold-26.pf2"
+    terminal_output gfxterm
     set theme="${prefix}/themes/dragonball-super/theme.txt"
     export theme
     set timeout_style=menu

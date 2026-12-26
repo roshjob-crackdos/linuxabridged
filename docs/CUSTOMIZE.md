@@ -80,6 +80,10 @@ Branding (title, images, slideshow, colours) is in
   `config/hooks/live/0100-grub-theme.hook.binary`).
 * The live ISO boot menu is themed by `config/hooks/live/0100-grub-theme.hook.binary`,
   which copies the theme into the ISO tree and patches `grub.cfg`.
+  In that block, `terminal_output console` must come before the four
+  `loadfont` lines and `terminal_output gfxterm` after them. If `loadfont`
+  runs after `terminal_output gfxterm`, the menu editor (`e`) and command
+  line (`c`) open on a black screen. Build15 had this bug; build16 fixes it.
 * Timeout and kernel parameters: `etc/default/grub`.
 * Snapshot rollback menu: `etc/default/grub-btrfs/config` sets
   `GRUB_BTRFS_SUBMENUNAME="Btrfs snapshots - rollback"`.
@@ -94,7 +98,7 @@ Branding (title, images, slideshow, colours) is in
   The wrong-password message is in `Main.qml`, inside `onLoginFailed`
   ("Login failed. Check your password. Your power level is too low.").
   Build14 showed this message in the live greeter after the autologin file
-  was removed and a wrong password was typed. Build15 keeps the same theme
+  was removed and a wrong password was typed. Build16 keeps the same theme
   and message.
 * SDDM selection: `config/includes.chroot/etc/sddm.conf.d/99-dragonball-super.conf`
   sets `Current=dragonball-super` and an empty `InputMethod=`. The empty value
@@ -105,15 +109,17 @@ Branding (title, images, slideshow, colours) is in
   `scouter.script` uses `Plymouth.SetRefreshFunction` for the power-level
   counter (about +40 every frame, 50 frames per second). It reaches 9000 on
   its own in about 7 seconds and then holds the gold text. The LUKS password
-  prompt and boot messages use a separate `prompt_sprite`. Build15 showed the
+  prompt and boot messages use a separate `prompt_sprite`. Build16 showed the
   full counter and the gold `IT'S OVER 9000!` hold in a QEMU UEFI live boot;
   build14 showed the same in QEMU UEFI and BIOS live boots.
   The password prompt builds its stars with a small loop. Plymouth 24.004
   has no `String.Repeat`, and `bullets` can be NULL on the first call.
-  Build15 ships this fix: a QEMU live boot with a LUKS2 disk showed
-  `Please unlock disk testluks` with stars counting up (4, then 2 after two
-  Backspaces, then 8) and `cryptsetup: testluks: set up successfully`.
-  Build14 showed `#NULL` there and no stars.
+  Build16 ships this fix: a QEMU UEFI live boot with a LUKS2 disk
+  (`cryptopts=` added in the GRUB `e` editor) showed
+  `Please unlock disk testluks` with 10 stars for 10 typed characters and
+  `cryptsetup: testluks: set up successfully`, then the live desktop.
+  Build15 showed the prompt, stars (4, then 2 after two Backspaces, then 8)
+  and the same unlock message. Build14 showed `#NULL` there and no stars.
 * `vegeta` counter: `config/includes.chroot/usr/local/bin/vegeta`. The Krillin
   sprite sheet is `config/includes.chroot/usr/local/share/vegeta/krillin-sprite.png`.
   Set `NO_COLOR=1` or `VEGETA_NO_SPRITE=1` to turn off the sprite.
